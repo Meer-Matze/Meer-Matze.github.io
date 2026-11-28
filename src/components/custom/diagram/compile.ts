@@ -14,13 +14,12 @@ import {
   pointsAttr,
   polylinePath,
   resolvePlace,
-  type Rect,
 } from './geometry';
 import { createStyle, type ResolvedBox, type ResolvedText } from './style';
 import { themed } from './theme';
 import { BG, BRACE_STROKE, TEXT_CENTER_EM, DOT_R, EDGE_STROKE, STRIP_BASE } from './tokens';
 import { checkSpec } from './validate';
-import type { DiagramSpec, NodeSpec, Pt, Scene, SceneItem, SceneText, StripSpec } from './types';
+import type { DiagramSpec, NodeSpec, Pt, Rect, Scene, SceneItem, SceneText, StripSpec } from './types';
 
 const ID_RE = /^[A-Za-z_][\w-]*$/;
 
@@ -76,11 +75,17 @@ export function compile(spec: DiagramSpec): Scene {
 
   const label = (x: number, y: number, text: string | undefined, t: ResolvedText, anchor: SceneText['anchor'] = 'middle', dyEm = 0) => {
     const lines = layoutText(text, y, t.fontSize, dyEm);
-    if (lines.length) items.push({ kind: 'text', x, anchor, lines, fontSize: t.fontSize, font: t.font, fill: t.fill });
+    if (lines.length) items.push({ kind: 'text', x, anchor, lines, fontSize: t.fontSize, font: t.font, bold: t.bold, italic: t.italic, fill: t.fill });
   };
 
-  for (const { rect, style, dividers, labels } of parts) {
-    items.push({ kind: 'rect', ...rect, rx: style.rx, fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth });
+  for (const { where, rect, style, dividers, labels } of parts) {
+    if (style.shape) {
+      const d = style.shape(rect);
+      if (typeof d !== 'string') throw new Error(`${where}: shape 须返回 path 字符串`);
+      items.push({ kind: 'path', d, fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth });
+    } else {
+      items.push({ kind: 'rect', ...rect, rx: style.rx, fill: style.fill, stroke: style.stroke, strokeWidth: style.strokeWidth });
+    }
     for (const [a, b] of dividers) items.push({ kind: 'path', d: polylinePath([a, b]), stroke: style.stroke, strokeWidth: style.strokeWidth });
     for (const l of labels) label(l.cx, l.cy, l.text, style.text, 'middle', TEXT_CENTER_EM);
   }

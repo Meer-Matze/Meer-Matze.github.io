@@ -3,14 +3,7 @@
 //   输入输出都是数字/数组/字符串，可直接单测
 // ─────────────────────────────────────────────────────────────
 import { ARROW_HALF_WIDTH, ARROW_LENGTH, BRACE_LABEL_GAP, LINE_HEIGHT_RATIO, TEXT_CENTER_EM } from './tokens';
-import type { ArrowMode, BraceSide, CellSpec, Dash, DotSpec, Place, Pt, StripSpec } from './types';
-
-export interface Rect {
-  x: number; // 左上角
-  y: number;
-  w: number;
-  h: number;
-}
+import type { ArrowMode, BraceSide, CellSpec, Dash, DotSpec, Place, Pt, Rect, StripSpec } from './types';
 
 // ───────── 小工具 ─────────
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -198,23 +191,26 @@ export function braceLabelPos(b: BraceLine): {
 }
 
 // ───────── 锚点 ─────────
-const ANCHOR_RE = /^([A-Za-z_][\w-]*)\.(top|bottom|left|right|center)(?:@(-?\d+(?:\.\d+)?))?$/;
+const NUM = '-?\\d+(?:\\.\\d+)?';
+const ANCHOR_RE = new RegExp(`^([A-Za-z_][\\w-]*)\\.(top|bottom|left|right|center)(?:@(${NUM})(?:,(${NUM}))?)?$`);
 
-export function rectAnchor(r: Rect, side: string, offset = 0): Pt {
+/**
+ * 边上的锚点。偏移写法：
+ *   @n      —— 单个数：沿该边方向移动（top/bottom 为 x，left/right 为 y，center 为 x）
+ *   @dx,dy  —— 两个数：屏幕坐标系下的 x、y 偏移（x 向右为正，y 向下为正），四个方向都能移
+ */
+export function rectAnchor(r: Rect, side: string, a = 0, b?: number): Pt {
   const cx = r.x + r.w / 2;
   const cy = r.y + r.h / 2;
-  switch (side) {
-    case 'top':
-      return [cx + offset, r.y];
-    case 'bottom':
-      return [cx + offset, r.y + r.h];
-    case 'left':
-      return [r.x, cy + offset];
-    case 'right':
-      return [r.x + r.w, cy + offset];
-    default:
-      return [cx, cy];
-  }
+  const base: Record<string, Pt> = {
+    top: [cx, r.y],
+    bottom: [cx, r.y + r.h],
+    left: [r.x, cy],
+    right: [r.x + r.w, cy],
+    center: [cx, cy],
+  };
+  const [dx, dy] = b !== undefined ? [a, b] : side === 'left' || side === 'right' ? [0, a] : [a, 0];
+  return [base[side][0] + dx, base[side][1] + dy];
 }
 
 /** 把坐标或锚点字符串解析为坐标；失败时抛出带上下文的错误（构建期即可发现） */
@@ -222,14 +218,14 @@ export function resolvePlace(p: Place, rects: ReadonlyMap<string, Rect>, where: 
   if (Array.isArray(p)) return [p[0], p[1]];
   const m = ANCHOR_RE.exec(p);
   if (!m) {
-    throw new Error(`${where}: 无效的锚点 "${p}"，应为 'id.side' 或 'id.side@offset'（side: top|bottom|left|right|center）`);
+    throw new Error(`${where}: 无效的锚点 "${p}"，应为 'id.side'、'id.side@n' 或 'id.side@dx,dy'（side: top|bottom|left|right|center）`);
   }
   const rect = rects.get(m[1]);
   if (!rect) {
     const known = [...rects.keys()].join(', ') || '（无）';
     throw new Error(`${where}: 未知的节点 id "${m[1]}"；已定义：${known}`);
   }
-  return rectAnchor(rect, m[2], m[3] ? Number(m[3]) : 0);
+  return rectAnchor(rect, m[2], m[3] !== undefined ? Number(m[3]) : 0, m[4] !== undefined ? Number(m[4]) : undefined);
 }
 
 // ───────── strip 布局 ─────────

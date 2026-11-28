@@ -2,6 +2,7 @@
 // tokens.ts —— 设计常量（纯数据，无逻辑）
 //   改配色/字体/默认尺寸只需要改这一个文件
 // ─────────────────────────────────────────────────────────────
+import { cylinder, trapezoid } from './shapes';
 import type { BoxPreset, Paint, Themed } from './types';
 
 // ───────── 中性色（跟随站点 --hue；回退 250，需验证站点实际 hue） ─────────
@@ -88,16 +89,18 @@ export const BOX_PRESETS: Record<string, BoxPreset> = {
     w: 80,
     h: 36,
     rx: 4,
-    fill: { light: 'oklch(0.92 0.05 75)', dark: 'oklch(0.18 0.06 75)' },
-    stroke: { light: 'oklch(0.55 0.18 75)', dark: 'oklch(0.65 0.15 75)' },
+    fill: { light: 'oklch(0.92 0.05 250)', dark: 'oklch(0.18 0.06 250)' },
+    stroke: { light: 'oklch(0.55 0.18 250)', dark: 'oklch(0.65 0.15 250)' },
     strokeWidth: 2,
   },
   op: {
     w: 88,
     h: 36,
     rx: 10,
-    fill: { light: 'oklch(0.93 0.05 120)', dark: 'oklch(0.20 0.06 120)' },
-    stroke: { light: 'oklch(0.60 0.18 120)', dark: 'oklch(0.70 0.15 120)' },
+    fill: { light: 'oklch(0.93 0.05 295)', dark: 'oklch(0.20 0.06 295)' },
+    stroke: { light: 'oklch(0.60 0.18 295)', dark: 'oklch(0.70 0.15 295)' },
     strokeWidth: 2.5,
   },
+  alu: { shape: trapezoid(24), w: 120, h: 50 }, // 宽边（上）输入，窄边（下）输出
+  db: { shape: cylinder(12), w: 90, h: 80 }, // 数据库图标
 };

@@ -21,13 +21,13 @@ const scene = compile(spec);
         case 'rect':
           return <rect class="s f" x={it.x} y={it.y} width={it.w} height={it.h} rx={it.rx} stroke-width={it.strokeWidth} style={themeVars({ stroke: it.stroke, fill: it.fill })} />;
         case 'path':
-          return <path class="s" d={it.d} stroke-width={it.strokeWidth} stroke-dasharray={it.dash} stroke-linecap={it.round ? 'round' : undefined} stroke-linejoin={it.round ? 'round' : undefined} style={themeVars({ stroke: it.stroke })} />;
+          return <path class={it.fill ? 's f' : 's'} d={it.d} stroke-width={it.strokeWidth} stroke-dasharray={it.dash} stroke-linecap={it.round ? 'round' : undefined} stroke-linejoin={it.round ? 'round' : undefined} style={themeVars(it.fill ? { stroke: it.stroke, fill: it.fill } : { stroke: it.stroke })} />;
         case 'polygon':
           return <polygon class="f" points={it.points} style={themeVars({ fill: it.fill })} />;
         case 'circle':
           return <circle class="f" cx={it.cx} cy={it.cy} r={it.r} style={themeVars({ fill: it.fill })} />;
         case 'text':
-          return <text class="f" text-anchor={it.anchor} font-size={it.fontSize} font-family={it.font} style={themeVars({ fill: it.fill })}>{it.lines.map((l) => <tspan x={it.x} y={l.y}>{l.text}</tspan>)}</text>;
+          return <text class="f" text-anchor={it.anchor} font-size={it.fontSize} font-family={it.font} font-weight={it.bold ? 'bold' : undefined} font-style={it.italic ? 'italic' : undefined} style={themeVars({ fill: it.fill })}>{it.lines.map((l) => <tspan x={it.x} y={l.y}>{l.text}</tspan>)}</text>;
       }
     })}
   </svg>

@@ -4,11 +4,13 @@
 // ─────────────────────────────────────────────────────────────
 import { fontOf, themed } from './theme';
 import { BOX_BASE, BOX_PRESETS, DEFAULT_FONT, FONT_SIZE, TEXT } from './tokens';
-import type { BoxPreset, BoxStyle, DiagramSpec, Paint, TextStyle, Themed } from './types';
+import type { BoxPreset, BoxStyle, DiagramSpec, Paint, Rect, TextStyle, Themed } from './types';
 
 export interface ResolvedText {
   fontSize: number;
   font: string;
+  bold: boolean;
+  italic: boolean;
   fill: Themed;
 }
 
@@ -19,6 +21,7 @@ export interface ResolvedBox {
   fill: Themed;
   stroke: Themed;
   strokeWidth: number;
+  shape?: (r: Rect) => string;
   text: ResolvedText;
 }
 
@@ -31,6 +34,8 @@ export function createStyle(spec: Pick<DiagramSpec, 'defaults' | 'presets'>) {
   const text = (s: TextStyle = {}): ResolvedText => ({
     fontSize: s.fontSize ?? d.fontSize ?? FONT_SIZE,
     font: fontOf(s.font ?? d.font ?? DEFAULT_FONT),
+    bold: s.bold ?? d.bold ?? false,
+    italic: s.italic ?? d.italic ?? false,
     fill: themed(s.textColor, d.textColor ?? TEXT),
   });
 
@@ -62,6 +67,7 @@ export function createStyle(spec: Pick<DiagramSpec, 'defaults' | 'presets'>) {
       fill: themed(m.fill, BOX_BASE.fill),
       stroke: themed(m.stroke, BOX_BASE.stroke),
       strokeWidth: m.strokeWidth ?? BOX_BASE.strokeWidth,
+      shape: m.shape,
       text: text(m),
     };
   };

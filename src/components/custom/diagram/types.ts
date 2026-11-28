@@ -7,6 +7,14 @@
 // ───────── 基础类型 ─────────
 export type Pt = [number, number];
 
+/** 左上角 + 宽高 */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /** 'id.side' 或 'id.side@offset'；side ∈ top|bottom|left|right|center，offset 为沿边方向的像素偏移 */
 export type Anchor = string;
 
@@ -27,6 +35,8 @@ export type Dash = number | [number, number];
 
 // ───────── Spec ─────────
 export interface TextStyle {
+  bold?: boolean;
+  italic?: boolean;
   textColor?: Paint;
   fontSize?: number;
   font?: Font;
@@ -35,6 +45,8 @@ export interface TextStyle {
 export interface BoxStyle extends TextStyle {
   /** 预设名：tokens.BOX_PRESETS 的键，或本图 presets 中自定义的键；默认 'box' */
   kind?: string;
+  /** 形状：包围盒 → 闭合 path 数据（见 shapes.ts）。设置后 rx 不再生效；不设则为矩形 */
+  shape?: (r: Rect) => string;
   rx?: number;
   fill?: Paint;
   stroke?: Paint;
@@ -172,6 +184,7 @@ export interface ScenePath {
   strokeWidth: number;
   dash?: string;
   round?: boolean; // 圆头圆角（大括号用）
+  fill?: Themed; // 有则为填充形状（盒子的 shape），否则只描边
 }
 
 export interface ScenePolygon {
@@ -195,6 +208,8 @@ export interface SceneText {
   lines: { text: string; y: number }[];
   fontSize: number;
   font: string;
+  bold: boolean;
+  italic: boolean;
   fill: Themed;
 }
 

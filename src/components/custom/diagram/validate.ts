@@ -11,8 +11,8 @@ import type {
 
 type Keys<T> = Record<keyof T, 1>;
 
-const TEXT: Keys<TextStyle> = { textColor: 1, fontSize: 1, font: 1 };
-const BOX: Keys<BoxStyle> = { ...TEXT, kind: 1, rx: 1, fill: 1, stroke: 1, strokeWidth: 1 };
+const TEXT: Keys<TextStyle> = { bold: 1, italic: 1, textColor: 1, fontSize: 1, font: 1 };
+const BOX: Keys<BoxStyle> = { ...TEXT, kind: 1, shape: 1, rx: 1, fill: 1, stroke: 1, strokeWidth: 1 };
 const PRESET: Keys<BoxPreset> = { ...BOX, w: 1, h: 1 };
 const NODE: Keys<NodeSpec> = { ...BOX, id: 1, x: 1, y: 1, w: 1, h: 1, label: 1 };
 const STRIP: Keys<StripSpec> = { ...BOX, x: 1, y: 1, dir: 1, cross: 1, gap: 1, cells: 1 };
@@ -66,6 +66,10 @@ function check(obj: unknown, allowed: object, where: string): asserts obj is Rec
     const near = names.find((n) => distance(k.toLowerCase(), n.toLowerCase()) <= 2);
     const hint = LEGACY[k] ? `（旧写法 → ${LEGACY[k]}）` : near ? `（是否想写 "${near}"？）` : '';
     throw new Error(`${where}: 未知字段 "${k}"${hint}；可用字段：${names.join(', ')}`);
+  }
+  const shape = (obj as Record<string, unknown>).shape;
+  if (shape !== undefined && typeof shape !== 'function') {
+    throw new Error(`${where}: shape 须为函数 (rect) => path 数据，如 trapezoid(24)、cylinder(12)`);
   }
 }
 
