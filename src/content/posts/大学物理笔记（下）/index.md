@@ -1529,26 +1529,28 @@ $$
 
 # 第14章 量子物理
 
-## 14.1 黑体辐射与普朗克假设
+## 14.1 黑体辐射与普朗克量子化假设
 
-- **黑体**：吸收率 $A=1$ 的理想模型．空腔小孔可视为黑体．
-- **基本定律**：
+- **热辐射**：物体因温度而发出的电磁辐射．
+  - 单色辐出度 $M_\lambda(T)$：单位面积内发出的波长在 $\lambda$ 到 $\lambda + d\lambda$ 之间的辐射功率．
+  - **辐出度** $M(T)$：单位面积内发出的辐射功率．
+- **黑体**：吸收率 $\alpha=1$ 的理想模型．空腔小孔可视为黑体．
+- **基本定律**：$T$ 为黑体温度
   - **斯特藩-玻尔兹曼定律**：
 
-$$
+  $$
+  M(T) = \int_0^\infty M_\lambda(T)\,d\lambda = \sigma T^4
+  $$
 
-    M_0(T) = \sigma T^4
-$$
+  $\sigma = 5.670 \times 10^{-8} \mathrm{W \cdot m^{-2} \cdot K^{-4}}$
 
-    $\sigma = 5.670 \times 10^{-8} \mathrm{W \cdot m^{-2} \cdot K^{-4}}$．
-
-- **维恩位移定律**：
+- **维恩位移定律**：$\lambda_m$ 为辐出度最大值对应的波长
 
   $$
   \lambda_m T = b
   $$
 
-$b = 2.898 \times 10^{-3} \mathrm{m \cdot K}$．
+  $b = 2.898 \times 10^{-3} \mathrm{m \cdot K}$
 
 - **普朗克量子假设**：谐振子能量量子化：
 
@@ -1556,127 +1558,175 @@ $b = 2.898 \times 10^{-3} \mathrm{m \cdot K}$．
   \varepsilon_n = nh\nu
   $$
 
+- **普朗克黑体辐射定律**：
+
+  $$
+  M_\lambda(T) = \frac{2\pi h c^2}{\lambda^5} \frac{1}{{\rm e}^\frac{hc}{\lambda k T} - 1}
+  $$
+
 ### 典型例题
 
-> [!QUESTION] 例
-> 14-1 太阳 $\lambda_m = 500\text{ nm}$，求表面温度和辐出度．
+> [!QUESTION] 例1
+> 太阳常量 $I_0 = 1.35 \text{ kW/m}^2$，试估计太阳表面温度。
 
-解：$T = b/\lambda_m = 5.80 \times 10^3 \text{K}$．
+**解**：太阳单位时间辐射能量为
 
 $$
- M_0 = \sigma T^4 = 6.42 \times 10^7 \text{W} \cdot \text{m}^{-2}
+4\pi R^2 M_0(T) = 4\pi r^2 I_0 \implies M_0(T) = \frac{r^2}{R^2} I_0
+$$
+
+由 $M_0(T) = \sigma T^4$、日地距离 $r = 1.496 \times 10^{11}\text{ m}$、太阳半径 $R = 6.96 \times 10^8\text{ m}$，得
+
+$$
+T = \left(\frac{r^2 I_0}{\sigma R^2}\right)^\tfrac14 \approx 5.76 \times 10^3\text{ K}
 $$
 
 ## 14.2 光电效应与光子理论
 
-- **光电效应方程**：
+- **光电效应方程**：逸出功 $A_0$ 为金属表面逸出电子所需的最小能量
 
   $$
   h\nu = \frac{1}{2}mv_m^2 + A_0
   $$
-  - **截止电压** $U_a = \frac{h}{e}\nu - \frac{A_0}{e}$．**红限** $\nu_0 = A_0/h$．
+  - **截止电压** $U_0 = \dfrac{h}{e}\nu - \dfrac{A_0}{e}$
+  - **红限** $\nu_0 = \dfrac{A_0}{h}$
 
-- **光的波粒二象性**：光子能量 $\varepsilon = h\nu$，动量 $p = h/\lambda$．
+- **光的波粒二象性**：
+  - 光子能量 $\varepsilon = h\nu$
+  - 动量 $p = \dfrac{h}{\lambda}$
 
 ### 典型例题
 
-> [!QUESTION] 例
-> 14-2 钾红限 $\lambda_0 = 6.20\times 10^{-7}\text{m}$．求(1)逸出功；(2) $\lambda = 3.00\times 10^{-7}\text{m}$ 的截止电压．
+> [!QUESTION] 例1
+> 铝的逸出功 $A_0 = 4.2\text{ eV}$，今用波长 $\lambda = 200 \text{ nm}$ 的紫外光照射铝表面，求（1）光电子最大动能；（2）截止电压；（3）红限波长．
 
-(1)解：$A_0 = hc/\lambda_0 = 3.21\times 10^{-19}\text{J}$．
-(2)解：
-
-$$
- U_a = \frac{hc}{e}\left(\frac{1}{\lambda} - \frac{1}{\lambda_0}\right) = 2.14 \text{V}
-$$
-
-> [!QUESTION] 例
-> 14-3 两等能光子转化为正负电子对，求光子最大波长．
-
-解：$2h\nu \ge 2m_e c^2$，得：
+**解**：（1）
 
 $$
- \lambda \le \frac{h}{m_e c} = 2.426\times 10^{-12} \text{m}
+E_{k,\max} = \frac12mv_m^2 = h\nu - A_0 = 3.23 \times 10^{-19}\text{ J}
 $$
 
-\*\*练习4（判断） 关于光电效应的正确说法是 (2)(4)．
-解：(1)需 $\nu>\nu_0$．(2)由 $h\nu = E_{km} + h\nu_0$，正确．(3)光强相等，频率不同则光子数不同，错．(4)饱和电流与光强成正比，正确．
-
-\*\*练习5（计算） 波长从400nm变到300nm，光强不变，求截止电压差和饱和电流比．
-
-解：
+（2）截止电压：
 
 $$
- \Delta U_a = \frac{hc}{e}\left(\frac{1}{\lambda'} - \frac{1}{\lambda}\right) = 1.036\text{V}
+U_0 = \frac{h}{e}\nu - \frac{A_0}{e} = 2.02 \text{V}
 $$
 
-$I_s \propto n \propto$ （光强相同时） $\lambda$，故 $I_{S2}:I_{S1} = \lambda'/\lambda = 3:4$．
+（3）红限波长：
+
+$$
+\lambda_0 = \frac{hc}{A_0} = 2.96 \times 10^{-7} \text{m}
+$$
+
+> [!QUESTION] 例2
+> 两等能光子转化为正负电子对，求光子最大波长．
+
+**解**：$2h\nu \ge 2m_e c^2$，得：
+
+$$
+\lambda \le \frac{h}{m_e c} = 2.426\times 10^{-12} \text{m}
+$$
 
 ## 14.3 康普顿效应
 
-- X射线散射后波长变长．
+- **康普顿效应**：X 射线射入电子，发生散射，散射光波长变长，称为康普顿效应．
 
-$$
- \Delta\lambda = \lambda_C (1 - \cos\theta), \quad \lambda_C = 2.426 \times 10^{-3} \text{nm}
-$$
+  $$
+  \Delta\lambda = \lambda_C (1 - \cos\theta)
+  $$
+
+  $\lambda_C = 2.426 \times 10^{-12} \text{m}$
 
 ### 典型例题
 
 > [!QUESTION] 例
-> 14-4 入射光子 $\lambda=0.0711\text{nm}$．求(1)能量；(2) $\theta=180^\circ$ 处散射光波长和能量；(3)反冲电子能量．
+> 波长 $\lambda_0 = 10^{-10}\text{ m}$ 的 X 射线与静止自由电子弹性碰撞，散射角为 $\theta = 90^\circ$，求
+>
+> （1）散射光波长的变化量 $\Delta\lambda$；（2）反冲电子动能；（3）光子损失的能量。
 
-(1)解：$E = hc/\lambda = 1.75 \times 10^4 \text{eV}$．
-(2)解：$\Delta\lambda = 2\lambda_C = 4.86 \times 10^{-12} \text{m}$，$\lambda' = 7.596 \times 10^{-11} \text{m}$．
+**解**：（1）$\Delta\lambda = \lambda_C(1 - \cos\theta) = 2.426\times10^{-12}\text{ m}$
+
+（2）（3）由能量守恒：
 
 $$
- E' = \frac{hc}{\lambda'} = 1.64 \times 10^4 \text{eV}
+\Delta E = E_k = mc^2-m_0c^2 = \frac{hc}{\lambda_0} - \frac{hc}{\lambda_0 + \Delta\lambda} = 295 \text{ eV}
 $$
-
-(3)解：$E_e = E - E' = 1.1 \times 10^3 \text{eV}$．
 
 ## 14.4 氢原子光谱与玻尔理论
 
-- **里德伯公式**：$\tilde{\nu} = \frac{1}{\lambda} = R_H(\frac{1}{m^2} - \frac{1}{n^2})$．$R_H = 1.097 \times 10^7 \mathrm{m^{-1}}$．
+- **里德伯公式**：波数
+
+  $$
+  \tilde{\nu} = \frac{1}{\lambda} = R(\frac{1}{n_f^2} - \frac{1}{n_i^2}),\quad n_f=i, n_i=m+j, \quad i,j\in N^+
+  $$
+
+  $R = 1.097 \times 10^7 \,\mathrm{m^{-1}}$
+
 - **玻尔氢原子理论**：
-  - 定态、跃迁、角动量量子化 $L = n\hbar$．
-  - 轨道半径 $r_n = n^2 a_0$，$a_0 = 5.29 \times 10^{-11}\mathrm{m}$．
-  - 能级 $E_n = -\frac{13.6}{n^2} \mathrm{eV}$．
+  - 定态、跃迁、角动量量子化 $L = nvr=n\frac{h}{2\pi}$
+  - 轨道半径
+
+    $$
+    r_n = \frac{\varepsilon_0 h^2}{\pi m e^2} \cdot n^2 = r_1 n^2
+    $$
+
+    $r_1 = 5.29 \times 10^{-11}\,\mathrm{m}$
+
+  - 能级
+
+    $$
+    E_n = -\frac{me^4}{8\varepsilon_0^2h^2}\cdot \frac{1}{n^2} =\frac{E_1}{n^2}
+    $$
+
+    $E_1 = -13.6 \text{ eV}$
 
 ### 典型例题
 
-> [!QUESTION] 例
-> 14-5 求莱曼系最长的谱线波长．
+> [!QUESTION] 例1
+> 计算氢原子光谱中莱曼系的最短和最长的波长，并指出是否为可见光，能使处于基态的氢原子电离的最大波长是多少？
 
-解：$n=2 \to n=1$．$\lambda = hc/(E_2 - E_1) = 1.22 \times 10^{-7} \text{m}$．
+**解**：莱曼系是电子从 $n \ge 2$ 跃迁到 $n = 1$ 时发出的光谱线。
 
-> [!QUESTION] 例
-> **练习7：** 基态电离需 $91.3\text{nm}$ 紫外光，则莱曼系波长可表示为 $\frac{91.3 n^2}{n^2-1} \text{nm}$．
+- 最长波长：$n = 2 \to n = 1$，$\lambda_{\max} = -\frac{4hc}{3E_1}=121.9 \text{ nm}$
+- 最短波长：$n = \infty \to n = 1$，$\lambda_{\min} = -\frac{hc}{E_1}=91.4 \text{ nm}$
 
-解：$\Delta E = (1 - 1/n^2)|E_1|$，且 $|E_1| = hc/\lambda_0$．故 $\lambda = \lambda_0 \frac{n^2}{n^2-1}$．
+两者都在紫外光范围内，不是可见光。
 
-## 14.5~14.9 量子力学基础
+能使处于基态的氢原子电离的最大波长是 $91.4 \text{nm}$．
 
-- **德布罗意假设**：$\lambda = h/p$．
+## 14.5 德布罗意假设和电子衍射实验
+
+- **德布罗意假设**：实物粒子具有波粒二象性
+  $$
+  \begin{cases}
+    E = mc^2 = h\nu \\
+    p = mv = \frac{h}{\lambda}
+  \end{cases}
+  $$
 
 ### 典型例题
 
-> [!QUESTION] 例
-> 14-8： 求动能13.6eV的电子的德布罗意波长．
-> 解：$\lambda = h/\sqrt{2m_0E_k} = 3.32 \times 10^{-10} \text{m}$．恰为第一玻尔轨道周长．
+> [!QUESTION] 例1
+> 求动能 13.6 eV 的电子的德布罗意波长．
 
-练习14-17（相对论电子波长） 求(1) $5 \times 10^{10} \text{eV}$ (2) $0.5c$ (3) 总能2倍静能 的电子的 $\lambda$．
-(1)解：需考虑相对论，$p = \sqrt{E^2 - m^2c^4}/c$，$\lambda = 2.48 \times 10^{-17} \text{m}$．
-(2)解：$p = m_0 v/\sqrt{1-0.5^2}$，$\lambda = 4.21 \times 10^{-3} \text{nm}$．
-(3)解：$E=2m_0c^2$，$p=\sqrt{3}m_0c$，$\lambda = 1.4 \times 10^{-3} \text{nm}$．
+解：$\lambda = h/\sqrt{2m_0E_k} = 3.32 \times 10^{-10} \text{m}$．恰为第一玻尔轨道周长．
+
+## 14.6 波函数的统计诠释
+
+- 波函数 $\Psi(\bm{x}, t)$ 的平方 $|\Psi|^2 = \Psi\overline{\Psi}$ 为粒子在空间 $\bm{x}$ 处出现的概率密度，单值、连续、有限．
+
+## 14.7 不确定性原理
 
 - **不确定关系**：$\Delta x \cdot \Delta p_x \ge \hbar/2$．
 
 ### 典型例题
 
-练习13 $\lambda = 5000 \text{\AA}$ 的光，$\Delta \lambda = 10^{-3} \text{\AA}$，求坐标不确定量．
-解：$\Delta p_x = (h/\lambda^2)\Delta\lambda$．$\Delta X = h/\Delta p_x = \lambda^2/\Delta\lambda = 250\text{cm}$，选(C)．
+> [!QUESTION] 练习13
+> $\lambda = 5000 \text{\AA}$ 的光，$\Delta \lambda = 10^{-3} \text{\AA}$，求坐标不确定量．
+> 解：$\Delta p_x = (h/\lambda^2)\Delta\lambda$．$\Delta X = h/\Delta p_x = \lambda^2/\Delta\lambda = 250\text{cm}$，选(C)．
 
-- **波函数 $\Psi(x,t)$**：概率幅，$|\Psi|^2$ 为概率密度．满足单值、连续、有限．
+## 14.8 薛定谔方程
+
 - **薛定谔方程**：
   - **一维定态方程**：$-\frac{\hbar^2}{2m}\frac{d^2\psi}{dx^2} + E_p(x)\psi = E\psi$．
   - **一维无限深势阱**：能量 $E_n = \frac{n^2 h^2}{8ma^2}$，波函数 $\psi_n(x) = \sqrt{\frac{2}{a}} \sin \frac{n\pi x}{a}$．
