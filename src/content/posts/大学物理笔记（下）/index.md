@@ -1717,20 +1717,36 @@ $$
 
 ## 14.7 不确定性原理
 
-- **不确定关系**：$\Delta x \cdot \Delta p_x \ge \hbar/2$．
+- **不确定关系**：$\hbar = h/(2\pi)$
+  - **位置和动量**：
+
+    $$
+    \Delta \bm{x} \cdot \Delta \bm{p} \ge \hbar/2
+    $$
+
+    $\Delta \bm{x}$ 为位置不确定量，$\Delta \bm{p}$ 为动量不确定量．
+
+  - 能量和时间：
+    $$
+    \Delta E \cdot \Delta t \ge \hbar/2
+    $$
 
 ### 典型例题
 
-> [!QUESTION] 练习13
-> $\lambda = 5000 \text{\AA}$ 的光，$\Delta \lambda = 10^{-3} \text{\AA}$，求坐标不确定量．
-> 解：$\Delta p_x = (h/\lambda^2)\Delta\lambda$．$\Delta X = h/\Delta p_x = \lambda^2/\Delta\lambda = 250\text{cm}$，选(C)．
+> [!QUESTION] 例1
+> 已知光子的波长 $\lambda = 300\text{ nm}$，如果确定此波长的精确度 $\dfrac{\Delta \lambda}{\lambda} = 10^{-6}$，求光子位置的不确定量
+
+**解**：由德布罗意关系 $p = h/\lambda$，得动量不确定量 $\Delta p = \dfrac{h}{\lambda^2}\Delta\lambda$．
+
+则位置不确定量 $\Delta x \ge \dfrac{\hbar}{2\Delta p} = 0.048\text{ m}$．
 
 ## 14.8 薛定谔方程
 
-- **薛定谔方程**：
-  - **一维定态方程**：$-\frac{\hbar^2}{2m}\frac{d^2\psi}{dx^2} + E_p(x)\psi = E\psi$．
-  - **一维无限深势阱**：能量 $E_n = \frac{n^2 h^2}{8ma^2}$，波函数 $\psi_n(x) = \sqrt{\frac{2}{a}} \sin \frac{n\pi x}{a}$．
-  - **势垒贯穿 (隧道效应)**．
+- **定态薛定谔方程**：
+
+  $$
+  \nabla^2\Psi + \frac{2m}{\hbar^2}(E - E_p)\Psi = 0
+  $$
 
 ### 典型例题
 
