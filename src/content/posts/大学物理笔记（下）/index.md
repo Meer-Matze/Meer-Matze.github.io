@@ -1750,16 +1750,59 @@ $$
 
 ### 典型例题
 
-> [!QUESTION] 例
-> 15-16 设定态波函数为 $\psi(x) = A x e^{-\lambda x}$ ($x \ge 0$)．求归一化、概率密度和最大概率位置．
-> (1)解：归一化 $1 = \int_0^\infty A^2 x^2 e^{-2\lambda x} dx$．解得 $A = 2\sqrt{\lambda^3}$．
-> (2)解：$w(x) = |\psi|^2 = 4\lambda^3 x^2 e^{-2\lambda x}$ ($x \ge 0$)．
-> (3)解：由 $dw/dx = 0$，得 $x = 1/\lambda$ 处概率最大．
+> [!QUESTION] 例1
+> 设一粒子沿 $x$ 方向运动，波函数为 $\psi(x) = \dfrac{C}{1+ix}$，求
+>
+> （1）归一化常数 $C$；（2）概率密度 $w(x)$；（3）概率最大处 $x$．
+
+**解**：（1）归一化 $1 = \displaystyle\int_0^\infty \Psi^*\Psi \mathrm{d}x$
+
+而 $\Psi = C\dfrac{1-ix}{1+x^2} \implies \Psi^* = C\dfrac{1+ix}{1+x^2}$，则
+
+$$
+1 = \int_0^\infty \Psi^*\Psi \mathrm{d}x = C^2\int_0^\infty \frac{1}{1+x^2}\mathrm{d}x = C^2\left[\arctan x\right]_0^\infty = C^2\frac{\pi}{2} \implies C = \frac{1}{\sqrt\pi}
+$$
+
+（2）$w(x) = \Psi^*\Psi = \frac{1}{\pi(1+x^2)}$．
+
+（3）由 $dw/dx = 0$，得 $x = 0$ 处概率最大．
+
+## 14.9 一维定态
+
+- 势井：粒子势能 $E_p = \begin{cases}0 & \text{if } 0<x<a \\\infty & \text{if } x \le 0 \text{ or } x \ge a\end{cases}$
+  - 势井内波函数
+
+    $$
+    \frac{{\rm d}^2\Psi}{{\rm d}x^2} + k^2\Psi = 0
+    $$
+
+    $k^2 = 2mE/\hbar^2$，解得
+
+    $$
+    \Psi_n(x) = \sqrt{\frac{2}{a}}\sin\frac{n\pi x}{a},\quad n=1,2,3,\dots
+    $$
+    - 能量量子化：$E_n = \dfrac{n^2\pi^2\hbar^2}{2ma^2}$，$n=1,2,3,\dots$．
+    - 概率密度：$|\Psi_n|^2 = \dfrac{2}{a}\sin^2\dfrac{n\pi x}{a}$，$n=1,2,3,\dots$．
 
 - **氢原子量子力学理论**：
   - 电子状态由 $(n, l, m_l, m_s)$ 四个量子数决定．
   - $n$ (主量子数) 决定能量；$l$ (角量子数) 决定角动量；$m_l$ (磁量子数) 决定空间取向；$m_s=\pm1/2$ (自旋磁量子数)．
 - **泡利不相容原理**：一个原子内不可能有两个电子具有完全相同的四个量子数．壳层最大电子数 $Z_n = 2n^2$．
+
+### 典型例题
+
+> [!QUESTION] 例1
+> 设有一个电子在宽为 $a=0.2\text{ nm}$ 的一维无限深方势阱中，（1）计算电子在最低能级时的能量；（2）当电子处于第一激发态时，在势井何处出现概率最小，并求该处的概率密度。
+
+**解**：（1）最低能级为 $n=1$，则 $E_1 = \dfrac{\pi^2\hbar^2}{2ma^2} = 9.43 \text{ eV}$．
+
+（2）第一激发态为 $n=2$，概率密度为
+
+$$
+|\Psi_2|^2 = \dfrac{2}{a}\sin^2\dfrac{2\pi x}{a}
+$$
+
+分别考察驻点 $x = \frac{a}{4}, \frac{a}{2}, \frac{3a}{4}$ 与边界 $x=0, a$，得概率最小处为 $x = 0,\,\frac{a}{2},\,a$，其概率密度为 $|\Psi_2|^2 = 0$．
 
 ## 14.10 原子的电子壳层结构与排布
 
