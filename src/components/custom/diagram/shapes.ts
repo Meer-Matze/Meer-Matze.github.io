@@ -54,3 +54,14 @@ export const cylinder =
       `M ${f(R)} ${f(y + ry)}`, a(1, x, y + ry), // 顶面前沿（下半椭圆，从右到左，保持顺时针）
     ].join(' ');
   };
+
+/** 椭圆（信号名、状态等）。轮廓顺时针，两段半椭圆。 */
+export const ellipse =
+  () =>
+  ({ x, y, w, h }: Rect): string => {
+    const rx = w / 2;
+    const ry = h / 2;
+    const cy = y + h / 2;
+    const a = (ex: number) => `A ${f(rx)} ${f(ry)} 0 0 1 ${f(ex)} ${f(cy)}`;
+    return `M ${f(x)} ${f(cy)} ${a(x + w)} ${a(x)} Z`;
+  };

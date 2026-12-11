@@ -22,7 +22,7 @@ const PATH: Keys<PathSpec> = { d: 1, color: 1, strokeWidth: 1, dash: 1 };
 const BRACE: Keys<BraceSpec> = { ...TEXT, from: 1, to: 1, side: 1, color: 1, strokeWidth: 1, dash: 1, label: 1 };
 const DOT: Keys<DotSpec> = { x: 1, y: 1, r: 1, color: 1, grid: 1 };
 const GRID = { cols: 1, rows: 1, dx: 1, dy: 1 };
-const TEXTSPEC: Keys<TextSpec> = { x: 1, y: 1, text: 1, color: 1, fontSize: 1, font: 1 };
+const TEXTSPEC: Keys<TextSpec> = { x: 1, y: 1, text: 1, color: 1, fontSize: 1, font: 1, bold: 1, italic: 1};
 const DEFAULTS: Keys<Defaults> = { ...TEXT, lineColor: 1, braceColor: 1 };
 const TOP: Keys<DiagramSpec> = {
   width: 1, height: 1, label: 1, bg: 1, defaults: 1, presets: 1,

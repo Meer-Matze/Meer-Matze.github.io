@@ -133,6 +133,8 @@ export interface TextSpec {
   color?: Paint;
   fontSize?: number;
   font?: Font;
+  bold?: boolean;
+  italic?: boolean;
 }
 
 export interface Defaults extends TextStyle {
