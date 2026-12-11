@@ -1,7 +1,7 @@
 ---
 title: 第四章 处理器结构体系
-published: 2026-6-10
-updated: 2026-12-08
+published: 2026-06-10
+updated: 2026-12-11
 description: "从 Y86-64 指令集、Verilog 控制逻辑到 SEQ 与 PIPE 流水线处理器"
 image: ""
 tags: [计算机原理]
@@ -81,7 +81,7 @@ Y86-64 不包含 x86 中的进位标志 CF，也没有相应的无符号条件�
 
 Y86-64 的指令大致分为以下几类：
 
-1. **算术/逻辑指令**`OPq rA, rB`：`addq`, `subq`, `xorq`, `andq` 等，操作两个寄存器，设置条件码
+1. **算术/逻辑指令**`OPq rA, rB`：`addq`, `subq`, `xorq`, `andq`，操作两个寄存器，设置条件码
 2. **数据传送指令**：
    - `irmovq Imm, Reg`：立即数到寄存器
    - `rrmovq Reg, Reg`：寄存器到寄存器
@@ -110,7 +110,7 @@ Y86-64 的指令大致分为以下几类：
     { x: 45, y: 60, dir: 'h', cross: 58, stroke: 'teal', cells: [
       { size: 105, label: 'icode:ifun\n1 字节' },
       { size: 110, label: 'rA:rB\n可选 1 字节' },
-      { size: 600, label: 'valC：可选 8 字节，小端序', divide: 8, parts: ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'] },
+      { size: 600, label: 'valC', divide: 8, parts: ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'] },
     ] },
     { x: 45, y: 180, dir: 'h', cross: 58, stroke: 'orange', cells: [
       { size: 105, label: '30' },
@@ -149,10 +149,10 @@ Y86-64 的指令大致分为以下几类：
 
 | 状态 | 值 | 含义 |
 | --- | :---: | --- |
-| `SAOK` | `1` | 正常执行 |
-| `SHLT` | `2` | 执行了 `halt` |
-| `SADR` | `3` | 指令或数据地址非法 |
-| `SINS` | `4` | 遇到非法指令 |
+| `AOK` | `1` | 正常执行 |
+| `ADR` | `2` | 指令或数据地址非法 |
+| `INS` | `3` | 遇到非法指令 |
+| `HLT` | `4` | 执行了 `halt` |
 
 遇到 `HLT`、`ADR`、`INS` 时处理器**停止执行**。真实系统（第八章）会把异常交给操作系统处理，Y86-64 简化为直接停机。
 
@@ -162,7 +162,7 @@ Y86-64 的指令大致分为以下几类：
 
 ```c
 int main(){
-    long array[4] = {3549, 30720, 184320, 10485760};
+    long array[4] = {0x000d000d000d, 0x00c000c000c0, 0x0b000b000b00, 0xa000a000a000};
     return sum(array, 4);
 }
 
@@ -249,6 +249,8 @@ assign ready = valid_a && valid_b;
 使用过程赋值时，必须给出所有路径的默认值，避免推断出锁存器：
 
 ```verilog
+wire sel;
+wire [63:0] in;
 reg [63:0] out;
 always @(*) begin
     out = 64'd0;
@@ -257,7 +259,7 @@ always @(*) begin
 end
 ```
 
-### 4.2.3 字级组合电路和 Verilog 整数表达式
+### 4.2.2 字级组合电路和 Verilog 整数表达式
 
 真实数据通路处理的是 64 位字，而不只是单个位。多路选择器根据控制信号从多个字中选择一个；ALU 则对两个字执行加法、减法、与或异或。
 
@@ -273,14 +275,20 @@ assign out = (sel == 2'd0) ? A :
 
 同一个抽象既可用于选择数据源，也可用于选择寄存器地址、ALU 操作和 PC。后续 SEQ/PIPE 中大量控制逻辑，本质上都是这种带优先级的多路选择。
 
-### 4.2.4 集合关系
+### 4.2.3 集合关系
 
 原书 HCL 的 `x in {A,B}` 在 Verilog 中展开为相等比较的逻辑或。例如，判断指令是否带寄存器指示符字节：
 
 ```verilog
-localparam IRRMOVQ = 4'h2, IIRMOVQ = 4'h3;
-localparam IRMMOVQ = 4'h4, IMRMOVQ = 4'h5;
-localparam IOPQ = 4'h6, IPUSHQ = 4'ha, IPOPQ = 4'hb;
+localparam [3:0] INOP = 4'h0, IHALT = 4'h1,
+                 IRRMOVQ = 4'h2, IIRMOVQ = 4'h3,
+                 IRMMOVQ = 4'h4, IMRMOVQ = 4'h5,
+                 IOPQ = 4'h6, IJXX = 4'h7,
+                 ICALL = 4'h8, IRET = 4'h9,
+                 IPUSHQ = 4'ha, IPOPQ = 4'hb;
+localparam [3:0] FNONE = 4'h0, RNONE = 4'hf, RRSP = 4'h4;
+localparam [1:0] ALUADD = 2'd0;
+localparam [2:0] AOK = 3'd1, ADR = 3'd2, INS = 3'd3, HLT = 3'd4;
 
 assign need_regids =
     (icode == IRRMOVQ) || (icode == IOPQ)   ||
@@ -289,9 +297,11 @@ assign need_regids =
     (icode == IMRMOVQ);
 ```
 
+这些常量应在使用它们的模块作用域内定义。后续控制逻辑片段省略重复声明；寄存器文件是独立模块，因此在自己的作用域中定义 `RNONE`。指令编码 `0x0` 至 `0xb` 均已分配，因此可用 `icode <= IPOPQ` 检查编码是否合法。
+
 这种表达式直接对应译码逻辑，不需要真的构造集合并逐个扫描。综合工具会把它转换为比较器和门电路。
 
-### 4.2.5 存储器和时钟
+### 4.2.4 存储器和时钟
 
 **寄存器**在时钟边沿保存输入，**寄存器文件**则带有可寻址的读写端口。SEQ 的寄存器文件有两个组合读端口 A/B 和两个时钟写端口 E/M；地址 `RNONE` 表示该端口不访问寄存器。
 
@@ -316,9 +326,11 @@ always @(posedge clk) begin
     if (dstM != RNONE)
         rf[dstM] <= valM;
 end
+
+endmodule
 ```
 
-非阻塞赋值 `<=` 表示同一个时钟边沿的更新在语义上同时发生。若 E、M 两个端口写同一寄存器，上面的顺序让 M 的赋值最后生效，正好满足 `popq %rsp` 的要求。实际工程还应明确复位、初始化及未知地址的处理。
+非阻塞赋值 `<=` 表示同一个时钟边沿的更新在语义上同时发生。若 E、M 两个端口写同一寄存器，同一个 `always` 块中 M 端口的赋值最后生效，正好满足 `popq %rsp` 的要求；拆成两个独立的 `always` 块后，这个优先级就不再成立。PIPE 后文用显式多路选择器表达相同的写优先级，两种写法是替代方案，不应叠加。实际工程还应明确复位、初始化及未知地址的处理。
 
 ---
 
@@ -343,7 +355,7 @@ end
 
 <Diagram width={1120} height={300} caption="SEQ 的抽象阶段视图：每条指令在一个周期内完成全部计算" presets={P} defaults={D}
   boxes={[
-    ...['取指\n指令内存', '译码\n寄存器读', '执行\nALU · CC', '访存\n数据内存', '写回\n寄存器写', '更新 PC'].map((label, i) => ({ id: `s${i}`, x: 105 + i * 178, y: 125, w: 140, h: 78, label, kind: i === 5 ? 'state' : 'unit', w: 140, h: 78 })),
+    ...['取指\n指令内存', '译码\n寄存器读', '执行\nALU · CC', '访存\n数据内存', '写回\n寄存器写', '更新 PC'].map((label, i) => ({ id: `s${i}`, x: 105 + i * 178, y: 125, w: 140, h: 78, label, kind: i === 5 ? 'state' : 'unit' })),
     { id: 'pc', x: 105, y: 35, w: 110, h: 40, label: 'PC', kind: 'reg'},
     { id: 'rf', x: 283, y: 245, w: 116, h: 56, label: '寄存器文件', kind: 'reg'},
     { id: 'cc', x: 461, y: 215, w: 60, h: 30, label: 'CC', kind: 'reg'},
@@ -594,7 +606,7 @@ assign valP = PC + 64'd1 +
               (need_valC ? 64'd8 : 64'd0);
 ```
 
-若指令内存报错，取指逻辑把指令字段安全地替换为 `nop` 形式，同时保留 `imem_error` 供状态逻辑生成 `SADR`。若 `icode` 不属于合法集合，则生成 `SINS`；`halt` 对应 `SHLT`，其余正常指令为 `SAOK`。
+若指令内存报错，取指逻辑把指令字段安全地替换为 `nop` 形式，同时保留 `imem_error` 供状态逻辑生成 `ADR`。若 `icode` 不属于合法集合，则生成 `INS`；`halt` 对应 `HLT`，其余正常指令为 `AOK`。
 
 #### 2. 译码和写回阶段
 
@@ -837,7 +849,7 @@ SEQ 的第六阶段"更新 PC"在周期末。流水线里，下一条指令的�
   texts={[
     { x: 40, y: 35, text: 'SEQ', fontSize: 18 },
     { x: 40, y: 190, text: 'SEQ+', fontSize: 18 },
-    { x: 500, y: 160, text: '两种独立方案：SEQ 在末尾更新 PC；SEQ+ 在取指前选择 PC', fontSize: 20},
+    { x: 500, y: 160, text: '两种等价组织：SEQ 在周期末更新 PC；SEQ+ 在周期开头选择 PC', fontSize: 20},
   ]}
 />
 
@@ -854,12 +866,14 @@ PIPE 在阶段之间插入五个寄存器。F 保存预测 PC；D、E、M、W �
     { points: ['pregF.right', 'stage0.left'], color: 'pink', strokeWidth: 3 },
     ...Array.from({ length: 4 }, (_, i) => ({ points: [`stage${i}.right`, `preg${'DEMW'[i]}.left`], color: 'teal', strokeWidth: 3 })),
     ...Array.from({ length: 4 }, (_, i) => ({ points: [`preg${'DEMW'[i]}.right`, `stage${i + 1}.left`], color: 'teal', strokeWidth: 3 })),
-    { points: ['stage4.bottom', 'stage4.bottom@0,90', 'stage1.bottom@0,90', 'stage1.bottom'], color: 'pink', strokeWidth: 3 },
-    { points: ['stage3.bottom', 'stage3.bottom@0,60', 'stage0.bottom@0,60', 'stage0.bottom'], color: 'pink', dash: 7 },
-    { points: ['stage2.top', 'stage2.top@0,-60', 'stage0.top@0,-60', 'stage0.top'], color: 'orange', dash: 7 },
+    { points: ['stage4.bottom','stage4.bottom@0,90','stage1.bottom@0,90','stage1.bottom'], color:'pink', strokeWidth:3 },
+    { points: ['stage3.bottom','stage3.bottom@0,60','stage0.bottom@0,60','stage0.bottom'], color:'orange', dash:7 },
+    { points: ['stage2.top','stage2.top@0,-60','stage0.top@-20,-60','stage0.top@-20'], color:'orange', dash:7 },
+    { points: ['stage4.top','stage4.top@0,-30','stage0.top@20,-30','stage0.top@20'], color:'pink', dash:7 },
   ]}
   texts={[
     ...['指令内存\n字段对齐\n预测 PC', '寄存器读\n选择 + 转发\nvalA / valB', 'ALU · Cnd\n条件码\n分支检测', '数据内存\nvalM\n状态合并', '寄存器写\nvalE / valM\n最终状态'].map((text, i) => ({ x: 140 + i * 195, y: 204, text, color: 'blue', fontSize: 12, })),
+    { x: 335, y: 250, text: '转发：E/M/W → D', color: 'blue', fontSize: 12 },
   ]}
 />
 
@@ -908,7 +922,7 @@ PIPE 在阶段之间插入五个寄存器。F 保存预测 PC；D、E、M、W �
 | 其他                                     | `F_predPC`                     |
 
 > [!note] 预测策略
-> 常见策略的准确率：**总是不跳转**（NT）约 30%–40%；**总是跳转**（T）约 60%；**向后跳转、向前不跳转**（BTFNT）约 65%（反向分支多为循环，通常取）。PIPE 采用"总是跳转"，简单且比 NT 准确得多。
+> NT、T 和 BTFNT 的准确率取决于工作负载及分支分布，没有通用的固定比例。PIPE 采用"总是跳转"，实现简单；它是否优于其他策略取决于具体程序。
 
 ### 4.5.5 流水线冒险
 
@@ -950,7 +964,7 @@ addq   %rdx, %rax          # 在 D 阶段需要 %rdx 和 %rax
 
 **优先级规则**：若多条在途指令都写同一个寄存器，应取**最靠前阶段**（最年轻的那条）的值，因为它在程序顺序中最晚写入。
 
-A 端口还承担合并 `valP` 的任务：`call` 和 `jXX` 后续需要顺序地址，却不需要寄存器 A 的值，因此 `d_valA` 最先选择 `D_valP`。B 端口没有这一分支。读地址为 `RNONE` 时，寄存器文件返回 0；上图五个转发来源只有在 `src` 与对应 `dst` 匹配时才覆盖默认读值。
+A 端口还承担合并 `valP` 的任务：`call` 和 `jXX` 后续需要顺序地址，却不需要寄存器 A 的值，因此 `d_valA` 最先选择 `D_valP`。B 端口没有这一分支。读地址为 `RNONE` 时，寄存器文件返回 0；上表五个转发来源只有在 `src` 与对应 `dst` 匹配时才覆盖默认读值。
 
 ```verilog
 assign d_valA =
@@ -971,6 +985,9 @@ assign d_valB =
     d_rvalB;
 ```
 
+> [!note] 转发比较为何不排除 RNONE
+> 当 `d_srcA == RNONE` 且某级 `dst` 恰为 `RNONE`（如被取消的 `cmovXX`）时会"误匹配"并转发，但 `srcA=RNONE` 的指令（`irmovq`、`mrmovq`、`jXX`、`call` 等）要么不使用 `valA`，要么已被 `D_valP` 优先覆盖，故无害。工程实现可加 `d_srcA != RNONE` 作防御。
+
 条件传送还会在执行阶段修正目的寄存器。若条件不成立，必须同时阻止写回和转发：
 
 ```verilog
@@ -988,7 +1005,7 @@ mrmovq 0(%rdx), %rax       # 从内存取值，在 M 阶段才得到
 addq   %rbx, %rax          # 紧接着使用 %rax
 ```
 
-解决方法是**停顿一个周期，再转发**：当 load/pop 位于 E 阶段时，保持 F、D 不变，并向 E 插入一个气泡。下一周期内存值可通过 `m_valM` 转发给刚进入 E 阶段的使用指令。
+解决方法是**停顿一个周期，再转发**：当 load/pop 位于 E 阶段时，保持 F、D 不变，并向 E 插入一个气泡。下一周期 load 进入 M，使用指令仍停在 D；此时 `m_valM` 转发到 `d_valA/d_valB`，并在周期末随使用指令锁入 E 寄存器，再下一周期它在 E 中用该转发值完成计算。
 
 <Diagram width={850} height={165} caption="加载/使用冒险：F、D 停顿一拍，E 插入一个气泡" defaults={D}
   boxes={gridCells([
@@ -1004,6 +1021,7 @@ addq   %rbx, %rax          # 紧接着使用 %rax
 ```verilog
 assign load_use =
     ((E_icode == IMRMOVQ) || (E_icode == IPOPQ)) &&
+    (E_dstM != RNONE) &&
     ((E_dstM == d_srcA) || (E_dstM == d_srcB));
 ```
 
@@ -1073,7 +1091,9 @@ assign mispredict = (E_icode == IJXX) && !e_Cnd;
 - 指令到达**写回阶段**时才真正处理：此时前面的指令都已完成，结果与顺序执行一致
 - 一旦 M 或 W 阶段出现异常指令，**其后的指令不得改变程序员可见的状态**：执行阶段不再更新条件码，访存阶段不再写内存
 
-这样保证异常是**精确的**（precise）：异常指令之前的指令全部生效，之后的指令全部不生效。
+这样保证异常按程序顺序隔离：异常指令之前的指令已经完成，之后的指令不会改变状态。本节还会封锁异常指令自身的寄存器写回和失败的内存写入，因此不会把无效访存数据写入寄存器。
+
+这里的"精确"是指状态更新边界清晰，不代表实现了可恢复的异常处理。Y86-64 教学模型在异常时停止处理器，不保存异常原因供软件处理。
 
 ### 4.5.7 PIPE 各阶段的实现
 
@@ -1081,28 +1101,128 @@ PIPE 复用了 SEQ 的大多数功能单元，主要差别是信号来自不同�
 
 #### 1. PC 选择和取指
 
-取指阶段使用前述 `f_pc`，并生成临时状态：
+取指阶段需要选择 PC 的值并预测下一条指令的地址
 
 ```verilog
+// instr[79:0] 是指令内存从 f_pc 开始读出的最多 10 字节。
+assign f_icode = f_imem_error ? INOP : instr[7:4];
+assign f_ifun  = f_imem_error ? FNONE : instr[3:0];
+assign f_rA    = need_regids ? instr[15:12] : RNONE;
+assign f_rB    = need_regids ? instr[11:8]  : RNONE;
+assign f_instr_valid = f_icode <= IPOPQ;
+
+assign need_regids =
+    (f_icode == IRRMOVQ) || (f_icode == IOPQ)    ||
+    (f_icode == IPUSHQ)  || (f_icode == IPOPQ)   ||
+    (f_icode == IIRMOVQ) || (f_icode == IRMMOVQ) ||
+    (f_icode == IMRMOVQ);
+
+assign need_valC =
+    (f_icode == IIRMOVQ) || (f_icode == IRMMOVQ) ||
+    (f_icode == IMRMOVQ) || (f_icode == IJXX)    ||
+    (f_icode == ICALL);
+
+assign f_valC =
+    !need_valC  ? 64'd0 :
+    need_regids ? instr[79:16] :
+                  instr[71:8];
+
+assign f_valP = f_pc + 64'd1 +
+                (need_regids ? 64'd1 : 64'd0) +
+                (need_valC ? 64'd8 : 64'd0);
+
+assign f_pc =
+    (M_icode == IJXX && !M_Cnd) ? M_valA :    // 分支预测错误
+    (W_icode == IRET) ? W_valM :              // ret 返回地址
+    F_predPC;                                 // 默认
+
+assign f_predPC =
+    (f_icode == ICALL || f_icode == IJXX) ? f_valC : f_valP;  // 总是跳转预测
+
 assign f_stat =
-    f_imem_error ? SADR :
-    !f_instr_valid ? SINS :
-    (f_icode == IHALT) ? SHLT : SAOK;
+    f_imem_error ? ADR :
+    !f_instr_valid ? INS :
+    (f_icode == IHALT) ? HLT : AOK;
 ```
 
-`f_stat` 随指令进入 D。数据地址错误此时还无法知道，必须等 M 阶段访问数据内存后再合并。
+`f_stat` 随指令进入 D。数据地址错误此时还无法知道，必须等 M 阶段访问数据内存后再合并。取指错误时字段被替换为 `nop`，但状态仍记录为 `ADR`。
 
 #### 2. 译码和写回
 
 寄存器文件的写地址来自 **W 阶段**的 `W_dstE/W_dstM`，因为正在写入的是最老的活跃指令；D 阶段则根据自己的 `D_icode/D_rA/D_rB` 产生 `d_srcA/d_srcB`。`d_valA/d_valB` 使用前述转发逻辑。
 
-这也解释了为什么流水线寄存器 E 还要携带 `srcA/srcB`：load-use 检测需要知道源寄存器，而转发选择本身也需要这些地址。
+E 寄存器沿用原书字段表，保存指令的 `srcA/srcB` 编号。本节的 load-use 检测直接比较 `E_dstM` 与当前 D 阶段的 `d_srcA/d_srcB`，转发选择也使用当前 D 阶段的源编号，因此后面的控制表达式不读取 `E_srcA/E_srcB`。
+
+```verilog
+assign d_srcA =
+    ((D_icode == IRRMOVQ) || (D_icode == IRMMOVQ) ||
+     (D_icode == IOPQ)    || (D_icode == IPUSHQ)) ? D_rA :
+    ((D_icode == IPOPQ)   || (D_icode == IRET))    ? RRSP :
+    RNONE;
+
+assign d_srcB =
+    ((D_icode == IOPQ)    || (D_icode == IRMMOVQ) ||
+     (D_icode == IMRMOVQ))                         ? D_rB :
+    ((D_icode == IPUSHQ) || (D_icode == IPOPQ) ||
+     (D_icode == ICALL)  || (D_icode == IRET))     ? RRSP :
+    RNONE;
+
+assign d_dstE =
+    (D_icode == IRRMOVQ) ? D_rB :
+    ((D_icode == IIRMOVQ) || (D_icode == IOPQ)) ? D_rB :
+    ((D_icode == IPUSHQ) || (D_icode == IPOPQ) ||
+     (D_icode == ICALL)  || (D_icode == IRET))  ? RRSP :
+    RNONE;
+
+assign d_dstM =
+    ((D_icode == IMRMOVQ) || (D_icode == IPOPQ)) ? D_rA : RNONE;
+
+// D_valP 只对 call 和 jXX 有效；对其它指令保留为顺序地址。
+assign d_valA =
+    ((D_icode == ICALL) || (D_icode == IJXX)) ? D_valP :
+    (d_srcA == e_dstE)                        ? e_valE :
+    (d_srcA == M_dstM)                        ? m_valM :
+    (d_srcA == M_dstE)                        ? M_valE :
+    (d_srcA == W_dstM)                        ? W_valM :
+    (d_srcA == W_dstE)                        ? W_valE :
+    d_rvalA;
+
+assign d_valB =
+    (d_srcB == e_dstE) ? e_valE :
+    (d_srcB == M_dstM) ? m_valM :
+    (d_srcB == M_dstE) ? M_valE :
+    (d_srcB == W_dstM) ? W_valM :
+    (d_srcB == W_dstE) ? W_valE :
+    d_rvalB;
+
+// W 阶段的写地址和优先级在 4.5.7.4 中统一选择。
+```
 
 #### 3. 执行
 
 E 阶段从 E 寄存器读取 `E_valA/E_valB/E_valC`，ALU 的选择逻辑与 SEQ 基本相同，只把信号换成对应前缀。条件传送通过 `e_dstE` 实现，条件码更新还必须考虑异常：
 
 ```verilog
+assign aluA =
+    ((E_icode == IRRMOVQ) || (E_icode == IOPQ)) ? E_valA :
+    ((E_icode == IIRMOVQ) || (E_icode == IRMMOVQ) ||
+     (E_icode == IMRMOVQ))                      ? E_valC :
+    ((E_icode == ICALL)   || (E_icode == IPUSHQ)) ? -64'sd8 :
+    ((E_icode == IRET)    || (E_icode == IPOPQ))  ?  64'sd8 :
+    64'd0;
+
+assign aluB =
+    ((E_icode == IOPQ)    || (E_icode == IRMMOVQ) ||
+     (E_icode == IMRMOVQ) || (E_icode == ICALL)   ||
+     (E_icode == IPUSHQ)  || (E_icode == IRET)    ||
+     (E_icode == IPOPQ))                        ? E_valB : 64'd0;
+
+assign alufun = (E_icode == IOPQ) ? E_ifun[1:0] : ALUADD;
+
+assign e_stat = E_stat;
+assign e_valE = alu_operation(aluA, aluB, alufun);
+assign e_Cnd  = cond(CC, E_ifun); // Y86-64 条件码与 ifun 合成的布尔结果
+
 assign set_cc =
     (E_icode == IOPQ) && !m_exc && !W_exc;
 
@@ -1117,10 +1237,121 @@ assign e_dstE =
 M 阶段使用 `M_valE` 或 `M_valA` 作为地址，并产生 `m_valM`。状态合并为：
 
 ```verilog
-assign m_stat = dmem_error ? SADR : M_stat;
+assign m_stat = dmem_error ? ADR : M_stat;
+
+assign mem_addr =
+    ((M_icode == IRMMOVQ) || (M_icode == IPUSHQ) ||
+     (M_icode == ICALL)   || (M_icode == IMRMOVQ)) ? M_valE :
+    ((M_icode == IPOPQ)   || (M_icode == IRET))    ? M_valA :
+    64'd0;
+
+assign mem_data =
+    ((M_icode == IRMMOVQ) || (M_icode == IPUSHQ)) ? M_valA :
+    (M_icode == ICALL)                            ? M_valA :
+    64'd0;
+
+assign mem_read =
+    (M_icode == IMRMOVQ) || (M_icode == IPOPQ) || (M_icode == IRET);
+
+assign mem_write =
+    ((M_icode == IRMMOVQ) || (M_icode == IPUSHQ) || (M_icode == ICALL))
+    && !m_exc && !W_exc;
+
+assign m_valM = mem_read ? dmem_read(mem_addr) : 64'd0;
 ```
 
+`call` 写入的返回地址来自译码阶段的 `D_valP`，沿 `valA` 传到 `M_valA`；因此这里与 SEQ 中直接使用 `valP` 的写法不同。`mem_write` 同时屏蔽当前阶段报错的访问和更老异常之后的写入。
+
 写回阶段从 `W_valE/W_valM` 和 `W_dstE/W_dstM` 驱动寄存器文件写口。此时不再需要额外计算数据，只需让参考语义中的两个写口按正确优先级生效。
+
+```verilog
+// popq 的数据写口 valM 优先于栈指针的 valE 写口。
+// 两个目的寄存器相同时，内存读取结果覆盖栈指针加 8 的结果。
+assign rf_dst1 =
+    (W_stat != AOK) ? RNONE :
+    (W_dstM != RNONE) ? W_dstM :
+    (W_dstE != RNONE) ? W_dstE : RNONE;
+
+assign rf_val1 =
+    (W_dstM != RNONE) ? W_valM :
+    W_valE;
+
+assign rf_dst2 =
+    ((W_stat == AOK) && (W_dstM != RNONE) && (W_dstE != RNONE) &&
+     (W_dstM != W_dstE)) ? W_dstE : RNONE;
+
+assign rf_val2 =
+    ((W_dstM != RNONE) && (W_dstE != RNONE) &&
+     (W_dstM != W_dstE)) ? W_valE : 64'd0;
+```
+
+五个流水线寄存器的更新还要把停顿和气泡合并进寄存器时序逻辑。下面以寄存器的使能和选择信号写出核心模板：
+
+```systemverilog
+// F：只有没有 load-use 或 ret 等待时才推进。
+always @(posedge clk) begin
+    if (!F_stall)
+        F_predPC <= f_predPC;
+end
+
+// D：load-use 时保持；ret 等待或误预测取消时替换为 nop。
+always @(posedge clk) begin
+    if (D_stall)
+        D_reg <= D_reg;
+    else if (D_bubble)
+        D_reg <= '{stat: AOK, icode: INOP, ifun: FNONE,
+                   rA: RNONE, rB: RNONE,
+                   valC: 64'd0, valP: 64'd0};
+    else
+        D_reg <= '{stat: f_stat, icode: f_icode, ifun: f_ifun,
+                   rA: f_rA, rB: f_rB,
+                   valC: f_valC, valP: f_valP};
+end
+
+// E：load-use 或分支预测错误时插入气泡；否则推进译码结果。
+always @(posedge clk) begin
+    if (E_bubble)
+        E_reg <= '{stat: AOK, icode: INOP, ifun: FNONE,
+                   valC: 64'd0, valA: 64'd0, valB: 64'd0,
+                   dstE: RNONE, dstM: RNONE,
+                   srcA: RNONE, srcB: RNONE};
+    else
+        E_reg <= '{stat: D_stat, icode: D_icode, ifun: D_ifun,
+                   valC: D_valC, valA: d_valA, valB: d_valB,
+                   dstE: d_dstE, dstM: d_dstM,
+                   srcA: d_srcA, srcB: d_srcB};
+end
+
+// M：异常或更老异常的气泡替换整个寄存器中的指令。
+always @(posedge clk) begin
+    if (M_bubble)
+        M_reg <= '{stat: AOK, icode: INOP, Cnd: 1'b0,
+                   valE: 64'd0, valA: 64'd0,
+                   dstE: RNONE, dstM: RNONE};
+    else
+        M_reg <= '{stat: e_stat, icode: E_icode, Cnd: e_Cnd,
+                   valE: e_valE, valA: E_valA,
+                   dstE: e_dstE, dstM: E_dstM};
+end
+
+// W：异常时保持状态；异常状态下写地址被置为 RNONE。
+always @(posedge clk) begin
+    if (!W_stall)
+        W_reg <= '{stat: m_stat, icode: M_icode,
+                   valE: M_valE, valM: m_valM,
+                   dstE: M_dstE, dstM: M_dstM};
+end
+```
+
+`'{...}` 是 SystemVerilog 的结构体赋值模式，不是 Verilog-2001 语法。这里省略了模块、信号和结构体类型声明，代码用于展示控制逻辑，并非可直接编译的完整模块。关键语义是：
+
+- `D_stall` 和 `E_bubble` 可以同时由 `load_use` 触发；
+- `D_bubble` 在 `ret_pending` 时插入空指令；
+- 分支预测错误由 F 的下一周期 PC 和 D/E 两级气泡共同恢复；
+- 异常在到达 M 后合并访存状态，在到达 W 后停止；
+- W 阶段只有 `W_stat == AOK` 时才允许寄存器文件写入，气泡使用 `AOK` 状态和 `RNONE` 目的寄存器。
+
+本文直接用 `AOK` 表示气泡。教材的 HCL 常用独立的 `SBUB` 状态，并在 W 阶段将其视为 `AOK`；在这里两种表示等价，因为气泡不应触发异常。
 
 ### 4.5.8 流水线控制逻辑
 
@@ -1137,11 +1368,11 @@ assign m_stat = dmem_error ? SADR : M_stat;
 先定义异常集合和检测条件：
 
 ```verilog
-assign m_exc = (m_stat == SADR) || (m_stat == SINS) || (m_stat == SHLT);
-assign W_exc = (W_stat == SADR) || (W_stat == SINS) || (W_stat == SHLT);
+assign m_exc = (m_stat == ADR) || (m_stat == INS) || (m_stat == HLT);
+assign W_exc = (W_stat == ADR) || (W_stat == INS) || (W_stat == HLT);
 ```
 
-完整的标准控制表达式如下：
+与上述控制表对应的控制表达式如下：
 
 ```verilog
 assign F_stall  = load_use || ret_pending;
@@ -1157,25 +1388,31 @@ assign M_stall  = 1'b0;
 assign M_bubble = m_exc || W_exc;
 
 assign W_stall  = W_exc;
-assign W_bubble = 1'b0;
 ```
 
 > [!warning] 条件组合不能简单取或
-> 当 `ret` 与 load-use 同时出现时，D 必须优先执行 load-use 的停顿，不能同时冒泡，所以 `D_bubble` 中有 `!load_use`。误预测与 `ret` 同时出现时，D/E 的取消仍然有效；F 即使暂停，下一周期的 PC 选择也会使用分支恢复地址。
+> 当 `ret` 与 load-use 同时出现时，D 必须优先执行 load-use 的停顿，不能同时冒泡，所以 `D_bubble` 中有 `!load_use`。误预测也可能与 `ret_pending` 同时出现：例如分支的预测目标恰好是一条 `ret`。此时 D/E 仍须取消错误路径；分支恢复地址在 PC 选择中优先于返回地址。
 
 这些布尔表达式就是原书流水线控制表的硬件实现。它们并不“理解程序”，只是在每个周期根据少数状态和寄存器 ID，决定每条活跃指令是推进、保持还是被替换为气泡。
 
 ### 4.5.9 性能分析
 
-CPI（cycles per instruction，每条指令平均周期数）。理想的流水线每周期完成一条指令，CPI = 1。设执行了 $C_i$ 条指令、插入了 $C_b$ 个气泡，则总周期数 $C_i + C_b$：
+CPI（cycles per instruction，每条指令平均周期数）衡量完成一条指令所需的平均周期数。理想的流水线每周期完成一条指令。对五级流水线，若从空管开始并等最后一条指令写回，执行 $C_i$ 条指令、额外插入 $C_b$ 个气泡，总周期数为 $C_i + 4 + C_b$：
 
 $$
-CPI = \frac{C_i + C_b}{C_i} = 1 + \frac{C_b}{C_i} = 1.0 + lp + mp + rp
+CPI = \frac{C_i + 4 + C_b}{C_i}
+    = 1 + \frac{4}{C_i} + \frac{C_b}{C_i}
 $$
 
-其中 $lp$（加载/使用惩罚）、$mp$（预测错误惩罚）、$rp$（`ret` 惩罚）分别是三类冒险每条指令平均造成的气泡数，每项 = **频率 × 触发概率 × 气泡数**，典型示例如下：
+对较长指令流，填充和排空开销 $4/C_i$ 趋近于 0。若 $lp$、$mp$、$rp$ 分别表示加载/使用、分支误预测和 `ret` 每条指令平均增加的周期数，则：
 
-| 来源           |    指令频率     | 触发概率 | 气泡数 |   惩罚   |
+$$
+CPI \approx 1 + lp + mp + rp
+$$
+
+各项可用**指令频率 × 触发概率 × 每次惩罚**估算。下表只是一个假设工作负载的计算示例，不代表通用统计值：
+
+| 来源           |    指令频率     | 触发概率 | 惩罚周期 |   惩罚   |
 | -------------- | :-------------: | :------: | :----: | :------: |
 | 加载/使用冒险  | 25%（加载指令） |   20%    |   1    |   0.05   |
 | 预测错误的分支 | 20%（条件跳转） |   40%    |   2    |   0.16   |
@@ -1185,6 +1422,8 @@ $$
 $$
 CPI \approx 1.0 + 0.05 + 0.16 + 0.06 = 1.27
 $$
+
+这些惩罚相加时默认事件没有重叠；实际分析应根据控制逻辑统计真正插入的周期，避免重复计算。
 
 三项惩罚中，**分支预测错误**贡献最大，改进方向也最多：
 
@@ -1213,7 +1452,7 @@ PIPE 已经覆盖 ISA 到流水线的核心链条，但它仍是教学模型：
 流水线是用**硬件复杂度换吞吐量**：把一条指令切开重叠执行，必然带来依赖冲突。转发、暂停、气泡、预测，都是在**不改变顺序语义**的前提下，尽量减少这些冲突造成的周期损失。
 
 - **ISA 与微体系结构**：ISA 是软硬件接口，决定可见状态和指令编码；实现方式（顺序、流水线……）属于微体系结构，可以不同而 ISA 不变
-- **Y86-64**：15 个寄存器、3 个条件码、1–10 字节变长指令；load/store 风格、`jXX`/`call`/`ret`/`pushq`/`popq`；`Stat` 记录 `AOK`/`HLT`/`ADR`/`INS`
+- **Y86-64**：15 个寄存器、3 个条件码、长度仅为 1、2、9、10 字节的变长指令；load/store 风格、`jXX`/`call`/`ret`/`pushq`/`popq`；`Stat` 记录 `AOK`/`HLT`/`ADR`/`INS`
 - **SEQ**：六个阶段（取指、译码、执行、访存、写回、更新 PC），一个周期完成一条指令；周期由全部阶段延迟之和决定，因此慢
 - **流水线原理**：吞吐量 $1/(T/k + \delta)$，延迟 $T + k\delta$；阶段不均衡和过深都会限制收益
 - **PIPE**：五阶段 F-D-E-M-W，`PC` 重新定时到周期开头；`jXX` 预测"选择"，错误时用气泡取消 2 条指令
