@@ -192,6 +192,7 @@ export function braceLabelPos(b: BraceLine): {
 
 // ───────── 锚点 ─────────
 const NUM = '-?\\d+(?:\\.\\d+)?';
+const NUMBER_RE = new RegExp(`^${NUM}$`);
 const ANCHOR_RE = new RegExp(`^([A-Za-z_][\\w-]*)\\.(top|bottom|left|right|center)(?:@(${NUM})(?:,(${NUM}))?)?$`);
 
 /**
@@ -213,12 +214,12 @@ export function rectAnchor(r: Rect, side: string, a = 0, b?: number): Pt {
   return [base[side][0] + dx, base[side][1] + dy];
 }
 
-/** 把坐标或锚点字符串解析为坐标；失败时抛出带上下文的错误（构建期即可发现） */
-export function resolvePlace(p: Place, rects: ReadonlyMap<string, Rect>, where: string): Pt {
-  if (Array.isArray(p)) return [p[0], p[1]];
-  const m = ANCHOR_RE.exec(p);
+function resolveAnchor(anchor: string, rects: ReadonlyMap<string, Rect>, where: string): Pt {
+  const m = ANCHOR_RE.exec(anchor);
   if (!m) {
-    throw new Error(`${where}: 无效的锚点 "${p}"，应为 'id.side'、'id.side@n' 或 'id.side@dx,dy'（side: top|bottom|left|right|center）`);
+    throw new Error(
+      `${where}: 无效的锚点 "${anchor}"，应为 'id.side'、'id.side@n' 或 'id.side@dx,dy'（side: top|bottom|left|right|center）`,
+    );
   }
   const rect = rects.get(m[1]);
   if (!rect) {
@@ -226,6 +227,23 @@ export function resolvePlace(p: Place, rects: ReadonlyMap<string, Rect>, where: 
     throw new Error(`${where}: 未知的节点 id "${m[1]}"；已定义：${known}`);
   }
   return rectAnchor(rect, m[2], m[3] !== undefined ? Number(m[3]) : 0, m[4] !== undefined ? Number(m[4]) : undefined);
+}
+
+/** 把坐标或锚点字符串解析为坐标；失败时抛出带上下文的错误（构建期即可发现） */
+export function resolvePlace(p: Place, rects: ReadonlyMap<string, Rect>, where: string): Pt {
+  if (Array.isArray(p)) return [p[0], p[1]];
+  if (p.includes(';')) {
+    const parts = p.split(';');
+    if (parts.length !== 2 || parts.some((part) => part === '')) {
+      throw new Error(`${where}: 无效的复合锚点 "${p}"，须为 'x-part;y-part'，两部分均须为锚点或数字`);
+    }
+    const coordinate = (part: string, axis: 0 | 1) => {
+      if (NUMBER_RE.test(part)) return Number(part);
+      return resolveAnchor(part, rects, where)[axis];
+    };
+    return [coordinate(parts[0], 0), coordinate(parts[1], 1)];
+  }
+  return resolveAnchor(p, rects, where);
 }
 
 // ───────── strip 布局 ─────────

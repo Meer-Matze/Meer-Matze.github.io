@@ -221,12 +221,13 @@ import { trapezoid } from "../components/diagram/shapes";
 
 ### 8.3 锚点
 
-写法：`'id.side'`、`'id.side@n'`、`'id.side@dx,dy'`。`side` ∈ `top` `bottom` `left` `right` `center`。
+写法：`'id.side'`、`'id.side@n'`、`'id.side@dx,dy'`，或 `'x-part;y-part'`。`side` ∈ `top` `bottom` `left` `right` `center`。
 
 | 偏移写法           | 含义                                                          |
 | ------------------ | ------------------------------------------------------------- |
 | `@n`（单个数）     | 沿该边方向移动：top/bottom 为 x，left/right 为 y，center 为 x |
 | `@dx,dy`（两个数） | 屏幕坐标系下的偏移，x 向右为正、y 向下为正，四个方向都能移    |
+| `x-part;y-part`    | x 取左侧部分的 x，y 取右侧部分的 y；每部分可为锚点或绝对数字 |
 
 | 例                  | 含义                                 |
 | ------------------- | ------------------------------------ |
@@ -236,8 +237,11 @@ import { trapezoid } from "../components/diagram/shapes";
 | `'mul1.bottom@0,6'` | 下边中点向下（外）6px，留出间隙      |
 | `'mul1.right@7,0'`  | 右边中点向右（外）7px                |
 | `'c0.right'`        | strip 中 `id: 'c0'` 的单元格右边中点 |
+| `'id1.top@1,9;id2.left'` | 取 `id1.top@1,9` 的 x 与 `id2.left` 的 y |
+| `'120;id2.left'`    | x 为绝对坐标 120，y 取 `id2.left` 的 y |
+| `'id1.top;80'`      | x 取 `id1.top` 的 x，y 为绝对坐标 80 |
 
-可用于 `edges.points` 与 `braces.from/to`。id 未定义或写法非法（如 `@1,2,3`、`@,5`）时构建期报错。
+可用于 `edges.points` 与 `braces.from/to`。组合写法恰有一个分号，且两侧均非空；裸数字是单个绝对坐标分量。id 未定义或写法非法（如 `@1,2,3`、`@,5`、`a.top;`）时构建期报错。
 
 ## 9. 文件结构与扩展点
 
