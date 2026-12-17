@@ -61,13 +61,13 @@ Y86-64 是从 x86-64 简化而来的教学 ISA。它保留 64 位寄存器、条
 
 **程序员可见状态**（programmer-visible state）是机器指令可以读取或修改、且构成 ISA 语义一部分的状态。Y86-64 包含 15 个 64 位通用寄存器（RF）、程序计数器（PC）、三个条件码（CC）、程序状态以及存储指令和数据的内存。
 
-| 状态 | 内容 | 主要作用 |
-| --- | --- | --- |
-| `RF` | `%rax`、`%rbx`、`%rcx`、`%rdx`、`%rsi`、`%rdi`、`%rsp`、`%rbp`、`%r8`～`%r14` | 保存整数、地址和栈指针 |
-| `PC` | 64 位程序计数器 | 给出下一条待取指令的地址 |
-| `CC` | `ZF`、`SF`、`OF` | 支持条件跳转和条件传送 |
-| `Stat` | `AOK`、`ADR`、`INS`、`HLT` | 表示正常、地址异常、非法指令和停机 |
-| `Memory` | 字节寻址的虚拟内存，小端存放 | 保存指令、数据和运行时栈 |
+| 状态     | 内容                                                                          | 主要作用                           |
+| -------- | ----------------------------------------------------------------------------- | ---------------------------------- |
+| `RF`     | `%rax`、`%rbx`、`%rcx`、`%rdx`、`%rsi`、`%rdi`、`%rsp`、`%rbp`、`%r8`～`%r14` | 保存整数、地址和栈指针             |
+| `PC`     | 64 位程序计数器                                                               | 给出下一条待取指令的地址           |
+| `CC`     | `ZF`、`SF`、`OF`                                                              | 支持条件跳转和条件传送             |
+| `Stat`   | `AOK`、`ADR`、`INS`、`HLT`                                                    | 表示正常、地址异常、非法指令和停机 |
+| `Memory` | 字节寻址的虚拟内存，小端存放                                                  | 保存指令、数据和运行时栈           |
 
 | 条件码              | 含义                   |
 | ------------------- | ---------------------- |
@@ -125,15 +125,15 @@ Y86-64 的指令大致分为以下几类：
   ]}
 />
 
-| 寄存器 | ID | 寄存器 | ID |
-| --- | :---: | --- | :---: |
-| `%rax` | `0` | `%r8` | `8` |
-| `%rcx` | `1` | `%r9` | `9` |
-| `%rdx` | `2` | `%r10` | `A` |
-| `%rbx` | `3` | `%r11` | `B` |
-| `%rsp` | `4` | `%r12` | `C` |
-| `%rbp` | `5` | `%r13` | `D` |
-| `%rsi` | `6` | `%r14` | `E` |
+| 寄存器 | ID  | 寄存器  | ID  |
+| ------ | :-: | ------- | :-: |
+| `%rax` | `0` | `%r8`   | `8` |
+| `%rcx` | `1` | `%r9`   | `9` |
+| `%rdx` | `2` | `%r10`  | `A` |
+| `%rbx` | `3` | `%r11`  | `B` |
+| `%rsp` | `4` | `%r12`  | `C` |
+| `%rbp` | `5` | `%r13`  | `D` |
+| `%rsi` | `6` | `%r14`  | `E` |
 | `%rdi` | `7` | `RNONE` | `F` |
 
 例如，`irmovq $0x1234,%rax` 编码为 `30 f0 34 12 00 00 00 00 00 00`。第一个字节表示 `irmovq`，第二个字节把未使用的 `rA` 置为 `F`，随后 8 字节按小端序保存立即数。
@@ -147,12 +147,12 @@ Y86-64 的指令大致分为以下几类：
 
 `Stat` 记录处理器状态，有四个取值：
 
-| 状态 | 值 | 含义 |
-| --- | :---: | --- |
-| `AOK` | `1` | 正常执行 |
+| 状态  | 值  | 含义               |
+| ----- | :-: | ------------------ |
+| `AOK` | `1` | 正常执行           |
 | `ADR` | `2` | 指令或数据地址非法 |
-| `INS` | `3` | 遇到非法指令 |
-| `HLT` | `4` | 执行了 `halt` |
+| `INS` | `3` | 遇到非法指令       |
+| `HLT` | `4` | 执行了 `halt`      |
 
 遇到 `HLT`、`ADR`、`INS` 时处理器**停止执行**。真实系统（第八章）会把异常交给操作系统处理，Y86-64 简化为直接停机。
 
@@ -226,12 +226,12 @@ stack:
 
 ### 4.1.6 一些 Y86-64 指令的详情
 
-几个看似简单的细节会直接影响数据通路设计：
+栈指针相关的指令有一些特殊要求：
 
-- **条件传送**：`cmovXX` 与 `rrmovq` 使用相同的 `icode`。执行阶段仍计算 `valE=valA`，但条件不成立时必须把目的寄存器改为 `RNONE`，阻止写回。
-- **`pushq %rsp`**：写入的是读取到的旧栈指针，而新栈指针为旧值减 8。这要求译码先读取操作数，写回再统一更新状态。
-- **`popq %rsp`**：同一条指令产生 `valE=R[%rsp]+8` 和弹出的 `valM` 两个结果。参考实现让写口 M 优先于写口 E，因此最终 `%rsp` 等于弹出的值。
-- **`call` 与 `ret`**：前者需要保存 `valP`，后者需要读取 `valM`。这使它们成为流水线中两类不同的控制相关问题。
+- **`pushq`**将寄存器的值压入栈中，并把 `%rsp` 减 8。但二者的顺序并不固定，Y86-64 遵循 x86-64 的做法，先压栈、再更新 `%rsp`。
+  - `pushq %rsp` 的结果可以看出是哪一种顺序
+- **`popq`**也有类似的情况，Y86-64 同 x86-64，先更新 `%rsp`、再弹栈
+  - `popq %rsp` 的结果可以看出是哪一种顺序
 
 ## 4.2 逻辑设计和硬件控制语言 Verilog
 
@@ -270,14 +270,15 @@ wire [63:0] out;
 
 assign out = (sel == 2'd0) ? A :
              (sel == 2'd1) ? B :
-             (sel == 2'd2) ? C : D;
+             (sel == 2'd2) ? C :
+             D;
 ```
 
 同一个抽象既可用于选择数据源，也可用于选择寄存器地址、ALU 操作和 PC。后续 SEQ/PIPE 中大量控制逻辑，本质上都是这种带优先级的多路选择。
 
 ### 4.2.3 集合关系
 
-原书 HCL 的 `x in {A,B}` 在 Verilog 中展开为相等比较的逻辑或。例如，判断指令是否带寄存器指示符字节：
+原书 HCL 的 `x in {A, B}` 在 Verilog 中展开为相等比较的逻辑或。例如，判断指令是否带寄存器指示符字节：
 
 ```verilog
 localparam [3:0] INOP = 4'h0, IHALT = 4'h1,
@@ -297,7 +298,10 @@ assign need_regids =
     (icode == IMRMOVQ);
 ```
 
-这些常量应在使用它们的模块作用域内定义。后续控制逻辑片段省略重复声明；寄存器文件是独立模块，因此在自己的作用域中定义 `RNONE`。指令编码 `0x0` 至 `0xb` 均已分配，因此可用 `icode <= IPOPQ` 检查编码是否合法。
+> [!note]
+> 这些常量应在使用它们的模块作用域内定义。后续控制逻辑片段省略重复声明。
+>
+> 寄存器文件是独立模块，因此在自己的作用域中定义 `RNONE`。指令编码 `0x0` 至 `0xb` 均已分配，因此可用 `icode <= IPOPQ` 检查编码是否合法。
 
 这种表达式直接对应译码逻辑，不需要真的构造集合并逐个扫描。综合工具会把它转换为比较器和门电路。
 
@@ -307,30 +311,28 @@ assign need_regids =
 
 ```verilog
 module regfile(
-    input              clk, 
+    input              clk,
     input  wire [3:0]  srcA, srcB, dstE, dstM,
     input  wire [63:0] valE, valM,
     output wire [63:0] valA, valB
 );
 
-localparam RNONE = 4'hf;
+    localparam RNONE = 4'hf;
 
-reg [63:0] rf [0:14];
+    reg [63:0] rf [0:14];
 
-assign valA = (srcA == RNONE) ? 64'd0 : rf[srcA];
-assign valB = (srcB == RNONE) ? 64'd0 : rf[srcB];
+    assign valA = (srcA == RNONE) ? 64'd0 : rf[srcA];
+    assign valB = (srcB == RNONE) ? 64'd0 : rf[srcB];
 
-always @(posedge clk) begin
-    if (dstE != RNONE)
-        rf[dstE] <= valE;
-    if (dstM != RNONE)
-        rf[dstM] <= valM;
-end
+    always @(posedge clk) begin
+        if (dstE != RNONE) rf[dstE] <= valE;
+        if (dstM != RNONE) rf[dstM] <= valM;
+    end
 
 endmodule
 ```
 
-非阻塞赋值 `<=` 表示同一个时钟边沿的更新在语义上同时发生。若 E、M 两个端口写同一寄存器，同一个 `always` 块中 M 端口的赋值最后生效，正好满足 `popq %rsp` 的要求；拆成两个独立的 `always` 块后，这个优先级就不再成立。PIPE 后文用显式多路选择器表达相同的写优先级，两种写法是替代方案，不应叠加。实际工程还应明确复位、初始化及未知地址的处理。
+非阻塞赋值 `<=` 表示同一个时钟边沿的更新在语义上同时发生。若 E、M 两个端口写同一寄存器，同一个 `always` 块中 M 端口的赋值最后生效，正好满足 `popq %rsp` 的要求。
 
 ---
 
@@ -350,7 +352,7 @@ endmodule
 | 译码    | Decode     | 从寄存器文件读 `valA`、`valB`（可能是 `rA`、`rB`，也可能是 `%rsp`）                       |
 | 执行    | Execute    | ALU 计算 `valE`（运算结果、有效地址或栈指针增减），设置条件码，判断 `Cnd`                 |
 | 访存    | Memory     | 读数据内存得到 `valM`，或写数据内存                                                       |
-| 写回    | Write back | 把结果写入寄存器文件（最多两个写端口）                                                    |
+| 写回    | Write back | 把结果（`valE` 或 `valM`）写入寄存器文件（最多两个写端口）                                |
 | 更新 PC | PC update  | 把 `PC` 设为下一条指令的地址                                                              |
 
 <Diagram width={1120} height={300} caption="SEQ 的抽象阶段视图：每条指令在一个周期内完成全部计算" presets={P} defaults={D}
@@ -358,15 +360,16 @@ endmodule
     ...['取指\n指令内存', '译码\n寄存器读', '执行\nALU · CC', '访存\n数据内存', '写回\n寄存器写', '更新 PC'].map((label, i) => ({ id: `s${i}`, x: 105 + i * 178, y: 125, w: 140, h: 78, label, kind: i === 5 ? 'state' : 'unit' })),
     { id: 'pc', x: 105, y: 35, w: 110, h: 40, label: 'PC', kind: 'reg'},
     { id: 'rf', x: 283, y: 245, w: 116, h: 56, label: '寄存器文件', kind: 'reg'},
-    { id: 'cc', x: 461, y: 215, w: 60, h: 30, label: 'CC', kind: 'reg'},
+    { id: 'cc', x: 541, y: 210, w: 60, h: 30, label: 'CC', kind: 'reg'},
   ]}
   edges={[
     ...Array.from({ length: 5 }, (_, i) => ({ points: [`s${i}.right`, `s${i + 1}.left`], color: 'teal', strokeWidth: 3 })),
     { points: ['pc.bottom', 's0.top'], color: 'pink' },
-    { points: ['s5.top', [995, 35], 'pc.right'], color: 'pink', dash: 6 },
-    { points: ['s4.bottom', [817, 245], 'rf.right'], color: 'pink', dash: 6 },
+    { points: ['s5.top', 's5.top;pc.right', 'pc.right'], color: 'pink', dash: 6 },
+    { points: ['s4.bottom', 's4.bottom;rf.right', 'rf.right'], color: 'pink', dash: 6 },
+    { points: ['s2.bottom', 's2.bottom;rf.right'], color: 'pink', arrow: 'none', dash: 6 },
     { points: ['rf.top', 's1.bottom'], color: 'pink' },
-    { points: ['s2.bottom', 'cc.top'], color: 'pink' , arrow: 'both', strokeWidth: 3},
+    { points: ['s2.bottom@40', 'cc.top@-10'], color: 'pink' , arrow: 'both', strokeWidth: 3},
   ]}
   texts={[
     { x: 600, y: 280, text: '写回结果 valE / valM 反馈到寄存器文件，供后续指令译码读取', color: 'pink', fontSize: 15, font: 'mono'},
@@ -385,21 +388,26 @@ $$
 
 SEQ 硬件单元与各个处理阶段相关联：
 
-- **取指**： 将程序计数器寄存器作为地址，指令内存读取指令的字节。PC 增加器（PC incrementer）计算 `valP`，即增加了的程序计数器。
-- **译码**： 寄存器文件有两个读端口 A 和 B，从这两个端口同时读寄存器值 `valA` 和 `valB`。
-- **执行**： 执行阶段会根据指令的类型，将算术/逻辑单元（ALU）用于不同的目的。对整数操作，它要执行指令所指定的运算。对其他指令，它会作为一个加法器来计算增加或减少栈指针，或者计算有效地址，或者只是简单地加 0，将一个输入传递到输出。
+- **取指**：将程序计数器寄存器作为地址，指令内存读取指令的字节。PC 增加器（PC incrementer）计算 `valP`，即相邻的下一条指令的地址。
+- **译码**：寄存器文件有两个读端口 A 和 B，从这两个端口同时读寄存器值 `valA` 和 `valB`。
+- **执行**：执行阶段会根据指令的类型，将算术/逻辑单元（ALU）用于不同的目的。
+  - 对整数操作，它要执行指令所指定的运算
+  - 对其他指令，它会作为一个加法器来计算增加或减少栈指针，或者计算有效地址，或者只是简单地加 0，将一个输入传递到输出。
 
 条件码寄存器（CC）有三个条件码位。ALU 负责计算条件码的新值。当执行条件传送指令时，根据条件码和传送条件来计算决定是否更新目标寄存器。同样，当执行一条跳转指令时，会根据条件码和跳转类型来计算分支信号 `Cnd`。
 
-- **访存**：在执行访存操作时，数据内存读出或写入一个内存字。指令和数据内存访问的是相同的内存位置，但是用于不同的目的。
+- **访存**：在执行访存操作时，从数据内存读出或向其中写入一个内存字。
 - **写回**：寄存器文件有两个写端口。端口 E 用来写 ALU 计算出来的值，而端口 M 用来写从数据内存中读出的值。
-- **PC 更新**：程序计数器的新值选择自：`valP`，下一条指令的地址；`valC`，调用指令或跳转指令指定的目标地址；`valM` ，从内存读取的返回地址。
+- **PC 更新**：程序计数器的新值选择自：`valP`，下一条指令的地址；`valC`，调用指令或跳转指令指定的目标地址；`valM`，从内存读取的返回地址。
 
 指令内存和数据内存在模型中分开，因此同一个周期可以取指并访问数据。写回通过寄存器文件反馈给后续指令，PC 更新则把控制流反馈到下一次取指。这两条反馈路径也预示了流水线中的数据相关与控制相关。
 
+> [!note] 指令内存与数据内存
+> 模型中区分了指令内存和数据内存。真实处理器通常使用统一的存储器，或者通过缓存来实现统一访问。
+
 export const bus = (points, e = {}) => ({ points, strokeWidth: 3.5, color: 'teal', ...e });
 export const sig = (points, e = {}) => ({ points, strokeWidth: 2, color: 'amber', ...e });
-export const ctl = (points) => ({ points, strokeWidth: 2, dash: [2.5, 3.5] , color: 'indigo' });
+export const ctl = (points) => ({ points, strokeWidth: 2, dash: [2.5, 3.5], color: 'indigo' });
 
 <Diagram width={970} height={1020} caption={'Y86-64 SEQ 硬件结构'}
   defaults={{ font: 'serif', fontSize: 20 }}
@@ -540,10 +548,10 @@ export const ctl = (points) => ({ points, strokeWidth: 2, dash: [2.5, 3.5] , col
 
 SEQ 的硬件可以分为两类：
 
-| 类型 | 单元 | 时序特性 |
-|---|---|---|
-| 组合逻辑 | ALU、PC选择逻辑、MUX；**读**操作 | 无时钟，输入一变输出就跟着传播 |
-| 时钟控制的状态单元 | PC、条件码寄存器CC、寄存器文件的**写**、数据内存的**写** | 只在**时钟上升沿**更新 |
+| 类型               | 单元                                                     | 时序特性                       |
+| ------------------ | -------------------------------------------------------- | ------------------------------ |
+| 组合逻辑           | ALU、PC选择逻辑、MUX；**读**操作                         | 无时钟，输入一变输出就跟着传播 |
+| 时钟控制的状态单元 | PC、条件码寄存器CC、寄存器文件的**写**、数据内存的**写** | 只在**时钟上升沿**更新         |
 
 所以整个SEQ只需要控制4个单元的写入时机：
 
@@ -577,7 +585,7 @@ SEQ 的硬件可以分为两类：
   ]}
 />
 
-SEQ 在一个周期内串联六个阶段的全部延迟（取指内存、寄存器读、ALU、数据内存、寄存器写……），**时钟周期必须大于这条关键路径的总延迟**，因此时钟很慢。同时每个硬件单元在一个周期内只忙一小段时间，大部分时间闲置。流水线正是为了解决这两点。
+SEQ 在一个周期内串联六个阶段的全部延迟（取指内存、寄存器读、ALU、数据内存、寄存器写……），**时钟周期必须大于这条关键路径的总延迟**，因此时钟很慢。同时每个硬件单元在一个周期内只忙一小段时间，大部分时间闲置。而后的流水线正是为了解决这两大痛点。
 
 ### 4.3.4 SEQ 阶段的实现
 
@@ -622,7 +630,7 @@ assign srcA =
 assign srcB =
     ((icode == IOPQ)    || (icode == IRMMOVQ) ||
      (icode == IMRMOVQ))                      ? rB :
-    ((icode == IPUSHQ)  || (icode == IPOPQ)  ||
+    ((icode == IPUSHQ)  || (icode == IPOPQ)   ||
      (icode == ICALL)   || (icode == IRET))   ? RRSP :
     RNONE;
 ```
@@ -646,7 +654,7 @@ ALU 输入选择器复用同一条加法/逻辑运算数据通路，完成数据
 
 ```verilog
 assign aluA =
-    ((icode == IRRMOVQ) || (icode == IOPQ)) ? valA :
+    ((icode == IRRMOVQ) || (icode == IOPQ))   ? valA :
     ((icode == IIRMOVQ) || (icode == IRMMOVQ) ||
      (icode == IMRMOVQ))                      ? valC :
     ((icode == ICALL)   || (icode == IPUSHQ)) ? -64'sd8 :
@@ -671,7 +679,7 @@ assign set_cc = (icode == IOPQ);
 
 ```verilog
 assign mem_addr =
-    ((icode == IRMMOVQ) || (icode == IPUSHQ) ||
+    ((icode == IRMMOVQ) || (icode == IPUSHQ)   ||
      (icode == ICALL)   || (icode == IMRMOVQ)) ? valE :
     ((icode == IPOPQ)   || (icode == IRET))    ? valA :
     64'd0;
@@ -680,7 +688,7 @@ assign mem_data =
     ((icode == IRMMOVQ) || (icode == IPUSHQ)) ? valA :
     (icode == ICALL)                          ? valP : 64'd0;
 
-assign mem_read  = (icode == IMRMOVQ) || (icode == IPOPQ) || (icode == IRET);
+assign mem_read  = (icode == IMRMOVQ) || (icode == IPOPQ)  || (icode == IRET);
 assign mem_write = (icode == IRMMOVQ) || (icode == IPUSHQ) || (icode == ICALL);
 ```
 
@@ -752,8 +760,6 @@ $$
 | 6 级流水线（$k=6$） |      70 ps       |      14.29      |    420 ps    |
 | $k \to \infty$      | $\delta = 20$ ps | $1/\delta = 50$ | $\to \infty$ |
 
-两条结论：
-
 - **流水线提高吞吐量，但增加单条指令的延迟**：延迟 $T + k\delta$ 随 $k$ 线性增长，每多一级就多付一份寄存器开销 $\delta$
 - **加深流水线收益递减**：吞吐量的上限是 $1/\delta$，到达该点后再划分阶段已无意义
 
@@ -775,7 +781,7 @@ $$
   ]}
 />
 
-如果某一阶段比其他阶段慢，时钟周期仍由最慢阶段决定。快速阶段只能等待，因此简单地把阶段数量增加，并不保证利用率同步提高。
+如果某一阶段比其他阶段慢，其他相对快速阶段只能等待，因此简单地把阶段数量增加，并不保证利用率同步提高。
 
 ### 4.4.3 流水线的局限性
 
@@ -837,53 +843,209 @@ SEQ 的第六阶段"更新 PC"在周期末。流水线里，下一条指令的�
 
 因此 PIPE 只有五个阶段：**F**（取指，含选择 PC）、**D**（译码）、**E**（执行）、**M**（访存）、**W**（写回）。
 
-<Diagram width={1080} height={275} caption="SEQ+ 将 PC 更新移到计算前部" presets={P} defaults={D}
-  boxes={[
-    ...['F\n取指', 'D\n译码', 'E\n执行', 'M\n访存', 'W\n写回', 'P\n更新PC'].map((label, i) => ({ id: `a${i}`, x: 95 + i * 178, y: 85, label, kind: i === 5 ? 'state' : 'unit', w: 135, h: 64 })),
-    ...['P\n选择PC', 'F\n取指', 'D\n译码', 'E\n执行', 'M\n访存', 'W\n写回'].map((label, i) => ({ id: `b${i}`, x: 95 + i * 178, y: 240, label, kind: i === 0 ? 'state' : 'unit', w: 135, h: 64 })),
-  ]}
-  edges={[
-    ...Array.from({ length: 5 }, (_, i) => ({ points: [`a${i}.right`, `a${i + 1}.left`], color: 'teal' })),
-    ...Array.from({ length: 5 }, (_, i) => ({ points: [`b${i}.right`, `b${i + 1}.left`], color: 'teal' })),
-  ]}
-  texts={[
-    { x: 40, y: 35, text: 'SEQ', fontSize: 18 },
-    { x: 40, y: 190, text: 'SEQ+', fontSize: 18 },
-    { x: 500, y: 160, text: '两种等价组织：SEQ 在周期末更新 PC；SEQ+ 在周期开头选择 PC', fontSize: 20},
-  ]}
-/>
-
 ### 4.5.2 插入流水线寄存器
 
 PIPE 在阶段之间插入五个寄存器。F 保存预测 PC；D、E、M、W 保存对应指令在阶段之间传递的字段和结果。大写前缀表示“从某个流水线寄存器读出的值”，小写前缀表示“某个阶段当前计算出的值”。
 
-<Diagram width={1000} height={320} caption="PIPE 的五级结构、流水线寄存器与主要反馈 粉色：写回/返回/异常等反馈；橙色：分支修正" presets={P} defaults={D}
+export const pipeRegData = [
+  {
+    id: "W", y: 126.5, sizes: [43, 43, 44, 132, 87, 88, 43, 44, 44, 88],
+    labels: [["W"], ["stat", 1], ["icode", 1], [""], ["valE", 1], ["valM", 1], [""], ["dstE", 1], ["dstM", 1], [""]],
+  },
+  {
+    id: "M", y: 322, sizes: [43, 43, 43, 44, 44, 44, 88, 88, 43, 44, 44, 88],
+    labels: [ ["M"], ["stat", 1], ["icode", 1], [""], ["Cnd", 1], [""], ["valE", 1], ["valA", 1], [""], ["dstE", 1], ["dstM", 1], [""]],
+  },
+  {
+    id: "E", y: 522, sizes: [42, 44, 44, 44, 43, 88, 88, 88, 43, 44, 44, 44],
+    labels: [ ["E"], ["stat", 1], ["icode", 1], ["ifun", 1], [""], ["valC", 1], ["valA", 1], ["valB", 1], ["dstE", 1], ["dstM", 1], ["srcA", 1], ["srcB", 1]],
+  },
+  {
+    id: "D", y: 694.5, sizes: [44, 43, 44, 44, 43, 44, 88, 22, 88, 196],
+    labels: [["D"], ["stat", 1], ["icode", 1], ["ifun", 1], ["rA", 1], ["rB", 1], ["valC", 1], [""], ["valP", 1], [""]],
+  },
+  { id: "F", y: 899.5, sizes: [40, 115, 88, 413], labels: [["F", 0, 15], [""], ["predPC", 1, 16], [""]] },
+];
+
+<Diagram width={765} height={960} caption="PIPE：Y86-64 五级流水线处理器" defaults={{ font: "sans", fontSize: 13 }}
+  presets={{
+    pipeReg: { rx: 0, fill: { light: 'oklch(0.72 0.11 240)', dark: 'oklch(0.42 0.14 250)' }, stroke: 'wb', strokeWidth: 1.5, font: "sans", fontSize: 15 },
+    pipePart: { rx: 0, stroke: 'wb', strokeWidth: 2, font: "sans", fontSize: 13, textColor: 'wb' },
+    hw: { rx: 0, fill: { light: 'oklch(0.93 0.045 225)', dark: 'oklch(0.30 0.06 240)' }, stroke: { light: 'oklch(0.33 0.10 262)', dark: 'oklch(0.72 0.10 250)' }, strokeWidth: 2.5 }, // 硬件单元（蓝）
+    ctl: { rx: 9, fill: { light: 'oklch(0.90 0.005 250)', dark: 'oklch(0.32 0.005 250)' }, stroke: 'wb', strokeWidth: 2.2 }, // 控制逻辑（灰）
+    blk: { rx: 8, stroke: 'wb', strokeWidth: 2 }, // 普通方框
+    net: { shape: ellipse(), w: 52, h: 40, font: 'mono', fontSize: 19, stroke: 'wb', strokeWidth: 2.3 }, // 信号（椭圆）
+    reg: { rx: 7, w: 51, h: 30, font: 'mono', fontSize: 16, stroke: 'wb', strokeWidth: 1.8 }, // 寄存器标识方框
+  }}
   boxes={[
-    ...pipeStageBoxes(140, 160),
-    ...pipeRegs(40, 160),
+    ...pipeRegData.map(({ id, y, sizes, labels }) => ({
+      x: 33,
+      y,
+      dir: "h",
+      cross: 30,
+      kind: "pipeReg",
+      cells: sizes.map((size, index) => ({
+        id: `${id}c${index}`,
+        size,
+        label: labels[index][0],
+        fill: labels[index][1] ? undefined : { light: 'oklch(0.72 0.11 240)', dark: 'oklch(0.42 0.14 250)' },
+        textColor: labels[index][1] ? 'wb' : "#fff",
+        fontSize: labels[index][2] ?? 15,
+      })),
+    })),
+    { id: "Stat", x: 98, y: 30, w: 40, h: 27, kind: "net", label: "Stat", fontSize: 12 },
+    { id: "StatW", x: 97, y: 80.5, w: 48, h: 33, kind: "ctl", label: "Stat", fontSize: 12 },
+    { id: "StatM", x: 99.5, y: 188, w: 39, h: 24, kind: "ctl", label: "stat", fontSize: 11 },
+    { id: "StatF", x: 97.5, y: 749, w: 41, h: 24, kind: "ctl", label: "stat", fontSize: 12 },
+    { id: "CC", x: 231, y: 404, w: 50, h: 40, kind: "hw", label: "CC", fontSize: 15 },
+    { id: "ALUA", x: 302, y: 452, w: 52, h: 40, kind: "blk", label: "ALU A", fontSize: 11 },
+    { id: "ALUB", x: 377, y: 452, w: 54, h: 40, kind: "blk", label: "ALU B", fontSize: 11 },
+    { id: "ALUfun", x: 477.5, y: 399, w: 51, h: 40, kind: "blk", label: "ALU\nfun." },
+    { id: "dstEbox", x: 533, y: 398, w: 44, h: 24, kind: "blk", label: "dstE" },
+    { id: "DMem", x: 404.5, y: 207.5, w: 89, h: 56, kind: "hw", label: "数据\n存储器", fontSize: 15 },
+    { id: "Memctrl", x: 270, y: 216, w: 54, h: 40, kind: "ctl", label: "Mem.\nControl", fontSize: 12 },
+    { id: "Addr", x: 378.5, y: 270, w: 45, h: 32, kind: "ctl", label: "地址" },
+    { id: "RFc1", x: 533, y: 583, w: 42, h: 24, kind: "blk", label: "dstE", fontSize: 14 },
+    { id: "RFc2", x: 578, y: 583, w: 42, h: 24, kind: "blk", label: "dstM", fontSize: 14 },
+    { id: "RFc3", x: 623, y: 583, w: 42, h: 24, kind: "blk", label: "srcA", fontSize: 14 },
+    { id: "RFc4", x: 668, y: 583, w: 42, h: 24, kind: "blk", label: "srcB", fontSize: 14 },
+    { id: "RFA", x: 445.5, y: 643, w: 99, h: 56, kind: "hw", label: "寄存器\n文件", fontSize: 15 },
+    { id: "SelA", x: 378, y: 587, w: 56, h: 40, kind: "ctl", label: "Select\nA", fontSize: 14 },
+    { id: "IMem", x: 230, y: 784.5, w: 192, h: 51, kind: "hw", label: "指令内存", fontSize: 16 },
+    { id: "PCinc", x: 448, y: 789.5, w: 82, h: 53, kind: "hw", label: "", fontSize: 12 },
+    { id: "PredPC", x: 550, y: 755, w: 82, h: 44, kind: "ctl", label: "Predict\nPC", fontSize: 17 },
+    { id: "SelPC", x: 228, y: 863.5, w: 72, h: 41, kind: "ctl", label: "Select\nPC", fontSize: 17 },
+    { id: "ALUshape", x: 343.5, y: 404.5, w: 104, h: 37, kind: "hw", shape: trapezoid(24, "top"), strokeWidth: 2.4 },
   ]}
   edges={[
-    { points: ['pregF.right', 'stage0.left'], color: 'pink', strokeWidth: 3 },
-    ...Array.from({ length: 4 }, (_, i) => ({ points: [`stage${i}.right`, `preg${'DEMW'[i]}.left`], color: 'teal', strokeWidth: 3 })),
-    ...Array.from({ length: 4 }, (_, i) => ({ points: [`preg${'DEMW'[i]}.right`, `stage${i + 1}.left`], color: 'teal', strokeWidth: 3 })),
-    { points: ['stage4.bottom','stage4.bottom@0,90','stage1.bottom@0,90','stage1.bottom'], color:'pink', strokeWidth:3 },
-    { points: ['stage3.bottom','stage3.bottom@0,60','stage0.bottom@0,60','stage0.bottom'], color:'orange', dash:7 },
-    { points: ['stage2.top','stage2.top@0,-60','stage0.top@-20,-60','stage0.top@-20'], color:'orange', dash:7 },
-    { points: ['stage4.top','stage4.top@0,-30','stage0.top@20,-30','stage0.top@20'], color:'pink', dash:7 },
+    // Stat
+    sig(["StatW.top@1", "Stat.bottom"]),
+    sig(["Wc1.top@0.5", "StatW.bottom@1"]),
+    sig(["StatM.top@-0.5", "Wc1.bottom@1.5"]),
+    sig(["Mc1.top@1.5", "StatM.bottom@-0.5"]),
+    sig(["Ec1.top@2", "Mc1.bottom@1.5"]),
+    sig(["Dc1.top@0.5", "Ec1.bottom@2"]),
+    sig(["StatF.top@1.5", "Dc1.bottom@0.5"]),
+    // icode
+    sig(["Mc2.top@2.5", "Wc2.bottom@2"]),
+    sig(["Ec2.top@2", "Mc2.bottom@2.5"]),
+    sig(["Dc2.top@1","Ec2.bottom@2"]),    
+
+    bus(["Mc6.top@5.5", "Wc4.bottom@5"]),
+    bus(["Mc6.top@5.5,-14", [366, 308], "Addr.bottom@-12.5"]),
+    bus(["Mc7.top@-1", "Mc7.top@-1;DMem.bottom"]),// MvalA-> 数据存储器
+    bus(["Wc5.bottom@-1;DMem.top", "Wc5.bottom@-1"]),// 数据存储器 -> WvalM
+    sig(["Mc9.top@1","Wc7.bottom@1"]),
+    sig(["Mc10.top@1","Wc8.bottom@1"]),
+    ctl(["Memctrl.right@-9", "DMem.left@-0.5"]),
+    ctl(["Memctrl.right@10", "DMem.left@18.5"]),
+    bus(["Addr.top@1.5", "DMem.bottom@-24.5"]),
+    bus(["Mc7.top@-1,-14", [386, 308], "Addr.bottom@7.5"]),
+
+    bus(["Mc7.top@-1,-14", [715, 308], [715, 856], "SelPC.right@-7"]),
+    bus(["Wc5.top@-1", [425, 113], [724.5, 113], [724.5, 870], "SelPC.right@7"]),
+    bus([[724.5, 631], "RFA.right@-12"]),// WvalM -> RF-M
+    bus(["Wc4.top@5", [343.5, 99], [734, 99], [734, 662], "RFA.right@19"]),
+
+    ctl(["CC.top", "Mc4.bottom@3"]),
+    ctl(["CC.top@0,-12", "dstEbox.top@-8;CC.top@0,-12", "dstEbox.top@-8"]),
+    bus(["ALUshape.top", "Mc6.bottom@5.5"]),
+    ctl([[305, 396], "CC.right@-8"]),
+    sig(["ALUfun.left@-3", [380, 396]]),
+    bus(["Ec6.top@-0.5", "Ec6.top@-0.5,-14", "ALUA.bottom@13;Ec6.top@-0.5,-14", "ALUA.bottom@13"]),
+    bus(["Ec5.top@1", "ALUA.bottom@-7"]),
+    bus(["Ec6.top@-0.5,-14", "Mc7.bottom@-0.5;Ec6.top@-0.5,-14", "Mc7.bottom@-0.5"]),
+
+    bus(["Ec7.top@-1", "Ec7.top@-1,-28", "ALUB.bottom@1;Ec7.top@-1,-28", "ALUB.bottom@1"]),
+    sig(["Ec8.top@0.5","dstEbox.bottom@3"]),
+    sig(["dstEbox.top@3", "Mc9.bottom@1"]),
+    sig(["Ec9.top@1", "Mc10.bottom@1"]),
+    bus(["RFA.top@23.5", "Ec7.bottom@-1"]),
+    bus(["SelA.top@3", "Ec6.bottom@-1"]),
+
+    sig(["RFc1.top@1", "Ec8.bottom@-1.5"]),
+    sig(["RFc2.top", "Ec9.bottom@-1"]),
+    sig(["RFc3.top", "Ec10.bottom@0"]),
+    sig(["RFc4.top", "Ec11.bottom@1"]),
+
+    bus(["Dc6.top@-26", "Ec5.bottom@19"]),// DvalC -> EvalC
+    bus(["RFA.top@-16", "RFA.top@-16;SelA.right", "SelA.right"]),// RF-A -> SelA
+    bus(["Dc8.top@-1", [448, 680], [381, 680], "SelA.bottom@3"]),// DvalP -> SelA
+    ...[
+      ["IMem.top@-88", "Dc2.bottom"],
+      ["IMem.top@-47", "Dc3.bottom@-3"],
+      ["IMem.top@-2", "Dc4.bottom@-1.5"],
+      ["IMem.top@41", "Dc5.bottom@-2"],
+    ].map((points) => sig(points)),
+    bus(["IMem.top@83", "Dc6.bottom@-26"]),
+    sig(["IMem.top@-88;StatF.right", "StatF.right"]),// IMem -> StatF
+    ctl(["IMem.left","StatF.bottom;IMem.left","StatF.bottom"]),
+
+    bus(["IMem.top@83;PredPC.left@-15", "PredPC.left@-15"]),
+    bus(["PCinc.top;PredPC.left", "PredPC.left"]),
+
+    bus(["PCinc.top", "Dc8.bottom@-1"]),
+    bus(["SelPC.top@4,-9", "PCinc.bottom;SelPC.top@4,-9", "PCinc.bottom"]),
+
+    bus(["SelPC.top@4", "IMem.bottom@2"]),
+    bus(["Fc2.top@-1", "SelPC.bottom@3"]),
+    bus(["PredPC.bottom@-1", "PredPC.bottom@-1;950", "Fc2.bottom@-1;950", "Fc2.bottom@-1"]),
+
+    ctl(["Mc4.top@3", "Mc4.top@3,-14", "13;Mc4.top@3,-14", "13;SelPC.left", "SelPC.left"]),
+    ctl(["DMem.left;StatM.right", "StatM.right"]),
+
+  ]}
+  dots={[
+    { x: 489, y: 755, r: 3.5, color: "teal" },
+    { x: 313, y: 740, r: 3.5, color: "teal" },
+    { x: 232, y: 834, r: 3.5, color: "teal" },
+    { x: 381.5, y: 508, r: 3.5, color: "teal" },
+    { x: 343.5, y: 308, r: 3.5, color: "teal" },
+    { x:724.5, y: 631, r: 3.5, color: "teal" },
+    { x: 231, y: 372, r: 3, color: "indigo" },
+    { x: 142, y: 749, r: 3, color: "amber" },
   ]}
   texts={[
-    ...['指令内存\n字段对齐\n预测 PC', '寄存器读\n选择 + 转发\nvalA / valB', 'ALU · Cnd\n条件码\n分支检测', '数据内存\nvalM\n状态合并', '寄存器写\nvalE / valM\n最终状态'].map((text, i) => ({ x: 140 + i * 195, y: 204, text, color: 'blue', fontSize: 12, })),
-    { x: 335, y: 250, text: '转发：E/M/W → D', color: 'blue', fontSize: 12 },
+    ...["写回", "访存", "执行", "译码", "取指"].map((text, i) => ({ x: 40, y: 56 + i * 192, text, fontSize: 16 })),
+    { x: 60, y: 114, text: "W_stat" },
+    { x: 62, y: 166, text: "m_stat" },
+    { x: 228, y: 179, text: "dmem_error" },
+    { x: 460, y: 168, text: "数据出口", fontSize: 14 },
+    { x: 322, y: 198, text: "读", fontSize: 15 },
+    { x: 322, y: 239, text: "写", fontSize: 15 },
+    { x: 460, y: 253, text: "数据入口", fontSize: 14 },
+    { x: 74, y: 290, text: "M_stat" },
+    { x: 176, y: 300, text: "M_Cnd" },
+    { x: 632, y: 297, text: "M_valA" },
+    { x: 205, y: 369, text: "e_Cnd" },
+    { x: 74, y: 503, text: "E_stat" },
+    { x: 645, y: 561, text: "d_srcA" },
+    { x: 691, y: 561, text: "d_srcB" },
+    { x: 436, y: 576, text: "d_rvalA" },
+    { x: 631, y: 620, text: "W_valM" },
+    { x: 631, y: 650, text: "W_valE"},
+    { x: 430, y: 621, text: "A", fontSize: 12 },
+    { x: 470, y: 621, text: "B", fontSize: 12 },
+    { x: 486, y: 630, text: "M", fontSize: 12 },
+    { x: 486, y: 661, text: "E", fontSize: 12 },
+    { x: 73, y: 677, text: "D_stat" },
+    { x: 58, y: 737, text: "f_stat" },
+    { x: 62, y: 775, text: "imem_error\n  instr_valid", fontSize: 11 },
+    { x: 188, y: 832, text: "f_pc" },
+    { x: 345, y: 404, text: "ALU", fontSize: 15 },
+    { x: 450, y: 799, text: "PC增加", fontSize: 12 },
+    { x: 630, y: 845, text: "M_valA" },
+    { x: 630, y: 881, text: "W_valM" },
   ]}
 />
 
-| 寄存器 | 主要字段 | 作用 |
-| --- | --- | --- |
-| F | `predPC` | 保存预测的下一条指令地址 |
-| D | `stat`、`icode`、`ifun`、`rA`、`rB`、`valC`、`valP` | 保存取指结果 |
-| E | `stat`、`icode`、`ifun`、`valC`、`valA`、`valB`、`dstE`、`dstM`、`srcA`、`srcB` | 保存译码和转发结果 |
-| M | `stat`、`icode`、`Cnd`、`valE`、`valA`、`dstE`、`dstM` | 保存执行结果及访存所需字段 |
-| W | `stat`、`icode`、`valE`、`valM`、`dstE`、`dstM` | 保存写回结果和最终状态 |
+| 寄存器 | 主要字段                                                                        | 作用                       |
+| ------ | ------------------------------------------------------------------------------- | -------------------------- |
+| F      | `predPC`                                                                        | 保存预测的下一条指令地址   |
+| D      | `stat`、`icode`、`ifun`、`rA`、`rB`、`valC`、`valP`                             | 保存取指结果               |
+| E      | `stat`、`icode`、`ifun`、`valC`、`valA`、`valB`、`dstE`、`dstM`、`srcA`、`srcB` | 保存译码和转发结果         |
+| M      | `stat`、`icode`、`Cnd`、`valE`、`valA`、`dstE`、`dstM`                          | 保存执行结果及访存所需字段 |
+| W      | `stat`、`icode`、`valE`、`valM`、`dstE`、`dstM`                                 | 保存写回结果和最终状态     |
 
 各阶段的工作：
 
@@ -1014,7 +1176,7 @@ addq   %rbx, %rax          # 紧接着使用 %rax
   ], 180, 75, 92, 68)}
   texts={[
     ...Array.from({ length: 7 }, (_, i) => ({ x: 180 + i * 92, y: 25, text: `${i + 1}`, fontSize: 12 })),
-    ...['mrmovq', 'addq'].map((t, i) => ({ x: 60, y: 75 + i * 68, text: t, fontSize: 14 })),
+    ...["mrmovq", "addq"].map((t, i) => ({ x: 60, y: 75 + i * 68, text: t, fontSize: 14 })),
   ]}
 />
 
@@ -1287,7 +1449,7 @@ assign rf_val2 =
 
 五个流水线寄存器的更新还要把停顿和气泡合并进寄存器时序逻辑。下面以寄存器的使能和选择信号写出核心模板：
 
-```systemverilog
+```verilog
 // F：只有没有 load-use 或 ret 等待时才推进。
 always @(posedge clk) begin
     if (!F_stall)
@@ -1343,7 +1505,7 @@ always @(posedge clk) begin
 end
 ```
 
-`'{...}` 是 SystemVerilog 的结构体赋值模式，不是 Verilog-2001 语法。这里省略了模块、信号和结构体类型声明，代码用于展示控制逻辑，并非可直接编译的完整模块。关键语义是：
+关键语义是：
 
 - `D_stall` 和 `E_bubble` 可以同时由 `load_use` 触发；
 - `D_bubble` 在 `ret_pending` 时插入空指令；
@@ -1357,13 +1519,13 @@ end
 
 转发和预测无法单独处理四种特殊情况：load-use、`ret`、误预测和异常。控制逻辑把它们转换为 F/D/E/M/W 的停顿或冒泡信号。
 
-| 情况 | F | D | E | M | W |
-| --- | --- | --- | --- | --- | --- |
-| `load_use` | `stall` | `stall` | `bubble` | 正常 | 正常 |
-| `ret_pending` | `stall` | `bubble` | 正常 | 正常 | 正常 |
-| `mispredict` | 正常 | `bubble` | `bubble` | 正常 | 正常 |
-| `m_exc` | 正常 | 正常 | 正常 | `bubble` | 正常 |
-| `W_exc` | 正常 | 正常 | 正常 | `bubble` | `stall` |
+| 情况          | F       | D        | E        | M        | W       |
+| ------------- | ------- | -------- | -------- | -------- | ------- |
+| `load_use`    | `stall` | `stall`  | `bubble` | 正常     | 正常    |
+| `ret_pending` | `stall` | `bubble` | 正常     | 正常     | 正常    |
+| `mispredict`  | 正常    | `bubble` | `bubble` | 正常     | 正常    |
+| `m_exc`       | 正常    | 正常     | 正常     | `bubble` | 正常    |
+| `W_exc`       | 正常    | 正常     | 正常     | `bubble` | `stall` |
 
 先定义异常集合和检测条件：
 
@@ -1413,11 +1575,11 @@ $$
 各项可用**指令频率 × 触发概率 × 每次惩罚**估算。下表只是一个假设工作负载的计算示例，不代表通用统计值：
 
 | 来源           |    指令频率     | 触发概率 | 惩罚周期 |   惩罚   |
-| -------------- | :-------------: | :------: | :----: | :------: |
-| 加载/使用冒险  | 25%（加载指令） |   20%    |   1    |   0.05   |
-| 预测错误的分支 | 20%（条件跳转） |   40%    |   2    |   0.16   |
-| `ret`          |       2%        |   100%   |   3    |   0.06   |
-| **合计**       |                 |          |        | **0.27** |
+| -------------- | :-------------: | :------: | :------: | :------: |
+| 加载/使用冒险  | 25%（加载指令） |   20%    |    1     |   0.05   |
+| 预测错误的分支 | 20%（条件跳转） |   40%    |    2     |   0.16   |
+| `ret`          |       2%        |   100%   |    3     |   0.06   |
+| **合计**       |                 |          |          | **0.27** |
 
 $$
 CPI \approx 1.0 + 0.05 + 0.16 + 0.06 = 1.27
@@ -1432,7 +1594,6 @@ $$
 | 提高分支预测准确率                                             | 降低 $mp$ |
 | 增加转发路径，或由编译器重排指令，在加载与使用之间插入无关指令 | 降低 $lp$ |
 | 用**返回地址栈**预测 `ret` 目标                                | 降低 $rp$ |
-
 
 ### 4.5.10 未完成的工作
 
