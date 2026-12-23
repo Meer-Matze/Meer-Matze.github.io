@@ -13,7 +13,7 @@ export const mermaidConfig: MermaidConfig = {
    * 亮色模式主题（以 light appearance 渲染）。
    * 可选：editor、gruvbox、ayu、brutalist、spotless、ghibli、paper-cut、carbon-copy、pop-art。
    */
-  lightTheme: "ayu",
+  lightTheme: "ghibli",
 
 	/**
 	 * 暗色模式主题（以 dark appearance 渲染）。
