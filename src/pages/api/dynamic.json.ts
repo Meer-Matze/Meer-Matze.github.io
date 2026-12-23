@@ -7,8 +7,14 @@ import {
 } from "@/utils/dynamic-utils";
 
 const markdownImagePattern = /!\[([^\]]*)\]\((\S+?)(?:\s+["']([^"']*)["'])?\)/g;
+const dynamicContentFiles = import.meta.glob("/src/content/dynamic/**/*.md");
 
 export async function GET(): Promise<Response> {
+	const headers = { "Content-Type": "application/json; charset=utf-8" };
+	if (Object.keys(dynamicContentFiles).length === 0) {
+		return new Response(JSON.stringify([]), { headers });
+	}
+
 	const processor = await createMarkdownProcessor();
 	const dynamics = sortDynamics(await getCollection("dynamic"));
 	const data = await Promise.all(
@@ -36,8 +42,6 @@ export async function GET(): Promise<Response> {
 	);
 
 	return new Response(JSON.stringify(data), {
-		headers: {
-			"Content-Type": "application/json; charset=utf-8",
-		},
+		headers,
 	});
 }

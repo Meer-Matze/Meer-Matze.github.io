@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { defineCollection } from "astro:content";
 import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
@@ -96,8 +97,25 @@ const specCollection: ContentCollection<Record<string, never>> =
 		schema: z.object({}),
 	});
 
+// 可选内容目录为空时不使用 glob loader，避免构建时输出 “No files found matching” 警告
+function optionalGlob(options: { pattern: string; base: string }) {
+	let hasFiles = false;
+	try {
+		hasFiles = readdirSync(options.base, {
+			recursive: true,
+			encoding: "utf8",
+		}).some((file) => /\.(md|mdx)$/i.test(file));
+	} catch {
+		hasFiles = false;
+	}
+	if (!hasFiles) {
+		return { name: "optional-empty-loader", load: async () => {} };
+	}
+	return glob(options);
+}
+
 const dynamicCollection: ContentCollection<DynamicData> = defineCollection({
-	loader: glob({ pattern: "**/*.md", base: "./src/content/dynamic" }),
+	loader: optionalGlob({ pattern: "**/*.md", base: "./src/content/dynamic" }),
 	schema: z.object({
 		published: z.date(),
 		pinned: z.boolean().optional().default(false),
@@ -106,7 +124,10 @@ const dynamicCollection: ContentCollection<DynamicData> = defineCollection({
 });
 
 const projectsCollection: ContentCollection<ProjectData> = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/projects" }),
+	loader: optionalGlob({
+		pattern: "**/*.{md,mdx}",
+		base: "./src/content/projects",
+	}),
 	schema: z.object({
 		title: z.string(),
 		published: z.date(),

@@ -368,6 +368,8 @@ export default defineConfig({
 		},
 		build: {
 			minify: "esbuild",
+			// 预渲染阶段会生成未发布的临时 server bundle，体积会超过默认 500 kB 阈值，单独放宽避免误导性警告
+			chunkSizeWarningLimit: 2048,
 			esbuildOptions: {
 				minify: true,
 				// 删除 debugger 语句；console.log / console.debug 无副作用，未使用返回值时会被 dead code elimination 移除，

@@ -27,6 +27,7 @@ if (!siteConfig.pages.projects) {
 }
 
 export async function getStaticPaths() {
+	if (!siteConfig.pages.projects) return [];
 	const projects = await getSortedProjects();
 	return projects.map((entry) => ({
 		params: { slug: removeFileExtension(entry.id) },
