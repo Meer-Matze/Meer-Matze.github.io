@@ -259,13 +259,18 @@ CPU 中的**页表基址寄存器**（Page Table Base Register，PTBR）指向�
       cells: [{ size: 40, id: 'r0' }, { size: 40, id: 'r1' }, { size: 40, id: 'r2' }, { size: 40, id: 'r3' }] },
   ]}
   edges={[
-    { points: ['pt.bottom', [80, 160], [200, 160]], color: 'pink' },
-    { points: ['vpn.left', [165, 60], [165, 220], 'r1.left'], color: 'teal' },
-    { points: [[280, 320], [280, 160]], color: 'amber', arrow: 'none' },
-    { points: [[420, 220], 'ppn.top@40'], color: 'lime' },
+    { points: ['pt.bottom', 'pt.bottom;r0.top', 'r0.left;r0.top'], color: 'pink' },
+    { points: [
+        'vpn.left',
+        'r1.left@-35,0;vpn.left',
+        'r1.left@-35,0;r1.left',
+        'r1.left',
+      ], color: 'teal' },
+    { points: ['r3.bottom@-100,0', 'r0.top@-100,0'], color: 'amber', arrow: 'none' },
+    { points: ['ppn.top@40;r1.center', 'ppn.top@40'], color: 'lime' },
     { points: ['vpo.bottom@15', 'ppo.top@15'], color: 'lime' },
   ]}
-  dots={[{ at: [420, 220], r: 4, color: 'lime' }]}
+  dots={[{ at: 'ppn.top@40;r1.center', r: 4, color: 'lime' }]}
   texts={[
     { at: [240, 148.7], text: 'Valid Bit' },
     { at: [420, 148.7], text: 'PPN' },
@@ -333,7 +338,7 @@ TLB 是一个小的、虚拟寻址的缓存，每行保存一个由单个 PTE �
 <Diagram width={780} height={460} caption="使用 k 级页表的地址翻译" defaults={{ fontSize: 18 }}
   boxes={[
     { at: [20, 35], dir: 'h', cross: 50, stroke: 'indigo', strokeWidth: 1.5,
-      cells: [{ size: 160, label: 'VPN 1' }, { size: 160, label: 'VPN 2' }, { size: 160, label: '...' }, { size: 160, label: 'VPN k' }] },
+      cells: [{ size: 160, label: 'VPN 1', id: 'vpn1' }, { size: 160, label: 'VPN 2', id: 'vpn2' }, { size: 160, label: '...' }, { size: 160, label: 'VPN k', id: 'vpn4' }] },
     { at: [700, 60], w: 120, h: 50, rx: 0, label: 'VPO', id: 'vpo', stroke: 'indigo', strokeWidth: 1.5 },
     { at: [200, 375], dir: 'h', cross: 50, stroke: 'indigo', strokeWidth: 1.5,
       cells: [{ size: 440, label: 'PPN', id: 'ppn' }, { size: 120, label: 'PPO', id: 'ppo' }] },
@@ -345,12 +350,12 @@ TLB 是一个小的、虚拟寻址的缓存，每行保存一个由单个 PTE �
       cells: [{ size: 100 }, { size: 30, id: 'pt3', label: 'PPN', fontSize: 16, fill: 'oklch(0.66 0.8 200 / .25)' }, { size: 20 }] },
   ]}
   edges={[
-    { points: [[40, 85], [40, 260], 'pt1.left'], color: 'violet' },
-    { points: [[200, 85], [200, 200], 'pt2.left'], color: 'violet' },
-    { points: [[520, 85], [520, 280], [540, 280]], color: 'violet' },
-    { points: [[160, 260], [175, 260], [175, 165], [240, 165]], color: 'rose' },
-    { points: [[320, 200], [335, 200], [335, 165], [400, 165]], color: 'rose' },
-    { points: [[480, 165], [540, 165]], color: 'rose' },
+    { points: ['vpn1.bottom@-60', 'vpn1.bottom@-60;pt1.left', 'pt1.left'], color: 'violet' },
+    { points: ['vpn2.bottom@-60', 'vpn2.bottom@-60;pt2.left', 'pt2.left'], color: 'violet' },
+    { points: ['vpn4.bottom@-60', 'vpn4.bottom@-60;pt3.left', 'pt3.left'], color: 'violet' },
+    { points: ['pt1.right', 'pt1.right@15,0', 'pt1.right@15,0;165', 'pt2.left;165'], color: 'rose' },
+    { points: ['pt2.right', 'pt2.right@15,0', 'pt2.right@15,0;165', [400, 165]], color: 'rose' },
+    { points: [[480, 165], 'pt3.left;165'], color: 'rose' },
     { points: ['pt3.right', [650, 280], [650, 350], [420, 350], 'ppn.top'], color: 'lime' },
     { points: ['vpo.bottom', 'ppo.top'], color: 'lime' },
   ]}
@@ -384,14 +389,14 @@ MMU 翻译每个虚拟地址时还会更新两个内核缺页处理程序会用�
 Linux 为每个进程维护一个单独的虚拟地址空间，包括代码、数据、堆、共享库以及栈段，内核虚拟内存位于用户栈之上。内核虚拟内存包含内核中的代码和数据结构，部分区域被映射到所有进程共享的物理页面（如内核代码和全局数据结构）。Linux 还把一组连续的虚拟页面（大小等于系统 DRAM 总量）映射到相应的一组连续物理页面，为内核提供便利的方式来访问物理内存中任何特定位置——例如访问页表，或对映射到特定物理内存位置的设备执行内存映射 I/O。
 
 <Diagram width={800} height={680} caption="一个 Linux 进程的虚拟内存" defaults={{ font: 'serif', fontSize: 18, braceColor: 'orange' }}
-  boxes={[{ at: [210, 10], dir: 'v', cross: 380, stroke: 'violet', cells: [
+  boxes={[{ id: 'vm', at: [210, 10], dir: 'v', cross: 380, stroke: 'violet', cells: [
     { size: 100, rx: 1, label: '与进程相关的数据结构<br>（例如，页表、task和mm结构，内核栈）' },
     { size: 60, label: '物理内存' },
     { size: 60, label: '内核代码和数据' },
     { size: 30, id: 'stack', label: '用户栈' },
-    { size: 70, fill: TINT },
-    { size: 60, label: '共享库的内存映射区域' },
-    { size: 80, fill: TINT },
+    { size: 70, fill: TINT, id: 'anon1' },
+    { size: 60, id: 'shared', label: '共享库的内存映射区域' },
+    { size: 80, fill: TINT, id: 'anon2' },
     { size: 60, id: 'heap', label: '运行时堆<br>（malloc分配的）' },
     { size: 30, label: '未初始化的数据段（.bss）' },
     { size: 30, label: '初始化的数据段（.data）' },
@@ -399,12 +404,12 @@ Linux 为每个进程维护一个单独的虚拟地址空间，包括代码、�
     { size: 40, fill: TINT },
   ] }]}
   edges={[
-    { points: [[180, 260], 'stack.bottom@-190'], color: 'rose' },
-    { points: [[180, 470], 'heap.top@-190'], color: 'rose' },
-    { points: [[180, 620], 'text.top@-190'], color: 'rose' },
-    { points: [[400, 260], [400, 285]], color: 'violet' },
-    { points: [[400, 330], [400, 305]], color: 'violet' },
-    { points: [[400, 470], [400, 435]], color: 'violet' },
+    { points: ['vm.left@-30,0;stack.bottom', 'stack.bottom@-190'], color: 'rose' },
+    { points: ['vm.left@-30,0;heap.top', 'heap.top@-190'], color: 'rose' },
+    { points: ['vm.left@-30,0;text.bottom', 'text.top@-190'], color: 'rose' },
+    { points: ['stack.bottom', 'anon1.top@0,25'], color: 'violet' },
+    { points: ['shared.top', 'anon1.bottom@0,-25'], color: 'violet' },
+    { points: ['heap.top', 'anon2.bottom@0,-35'], color: 'violet' },
   ]}
   braces={[
     { from: [200, 12], to: [200, 108], side: 'left', label: '对每个进程<br>都不相同' },
@@ -517,15 +522,15 @@ void *mmap(void *start, size_t length, int prot, int flags, int fd, off_t offset
 <Diagram width={680} height={400} caption="mmap 参数的可视化解释" defaults={{ font: 'serif', fontSize: 18, braceColor: 'orange' }}
   boxes={[
     { at: [220, 60], dir: 'v', cross: 60, rx: 1, stroke: 'violet',
-      cells: [{ size: 80 }, { size: 120, fill: 'oklch(0.50 0.9 200 / .50)' }, { size: 80 }] },
+      cells: [{ size: 80 }, { size: 120, id: 's1mid', fill: 'oklch(0.50 0.9 200 / .50)' }, { size: 80 }] },
     { at: [420, 20], dir: 'v', cross: 60, rx: 1, stroke: 'violet',
-      cells: [{ size: 70 }, { size: 120, fill: 'oklch(0.50 0.9 200 / .50)' }, { size: 130 }] },
+      cells: [{ size: 70 }, { size: 120, id: 's2mid', fill: 'oklch(0.50 0.9 200 / .50)' }, { size: 130 }] },
   ]}
   edges={[
-    { points: [[280, 140], [420, 90]], color: 'blue', arrow: 'none', dash: 9.6 },
-    { points: [[280, 260], [420, 210]], color: 'blue', arrow: 'none', dash: 9.6 },
-    { points: [[180, 260], [220, 260]], color: 'rose' },
-    { points: [[520, 210], [480, 210]], color: 'rose' },
+    { points: ['s1mid.top@30,0', 's2mid.top@-30,0'], color: 'blue', arrow: 'none', dash: 9.6 },
+    { points: ['s1mid.bottom@30,0', 's2mid.bottom@-30,0'], color: 'blue', arrow: 'none', dash: 9.6 },
+    { points: [[180, 260], 's1mid.bottom@-30,0'], color: 'rose' },
+    { points: [[520, 210], 's2mid.bottom@30,0'], color: 'rose' },
   ]}
   braces={[
     { from: [215, 150], to: [215, 250], side: 'left', label: 'length（字节）' },
