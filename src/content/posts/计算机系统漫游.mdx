@@ -311,7 +311,7 @@ CPU 在指令的要求下可能会执行这些操作：
     { points: [[165, 235], 'regfile.bottom@-30'], color: 'pink', strokeWidth: 4 },
     { points: ['regfile.bottom@30', [225, 230], 'mem.left@-20'], color: 'pink', arrow: 'none', strokeWidth: 4 },
   ]}
-  texts={[...hwTexts, { at: [200, 528.7], text: '输入"hello"', color: 'oklch(0.6 0.4 185)' }]}
+  texts={[...hwTexts, { at: [200, 528.7], text: '输入"hello"', textColor: 'oklch(0.6 0.4 185)' }]}
 />
 
 3. shell 执行一系列指令加载可执行的 `hello` 文件，把 `hello` 目标文件中的代码和数据从磁盘复制到主存
@@ -341,7 +341,7 @@ CPU 在指令的要求下可能会执行这些操作：
     { points: [[165, 261], [165, 270], [450, 270], [450, 340], [330, 340], [330, 425]], color: 'pink', arrow: 'none', strokeWidth: 4 },
     { points: [[330, 455], [330, 500]], color: 'pink', strokeWidth: 4 },
   ]}
-  texts={[...hwTexts, { at: [330, 528.7], text: 'hello, world\n', color: 'oklch(0.8 0.2 85)' }]}
+  texts={[...hwTexts, { at: [330, 528.7], text: 'hello, world\n', textColor: 'oklch(0.8 0.2 85)' }]}
 />
 
 ## 1.4 高速缓存至关重要

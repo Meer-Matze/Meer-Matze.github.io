@@ -46,6 +46,20 @@ export interface TextStyle {
   font?: Font;
 }
 
+/** 行内富文本片段（texts.text 与各处 label 的数组形式；不做字符串行内标记解析） */
+export type Span = string | {
+  /** 片段文字，可含 \n 或 <br> 换行 */
+  t: string;
+  bold?: boolean;
+  italic?: boolean;
+  font?: Font;
+  fontSize?: number;
+  color?: Paint;
+  /** 下标 / 上标：字号缩放 + 基线偏移 */
+  sub?: boolean;
+  sup?: boolean;
+};
+
 export interface BoxStyle extends TextStyle {
   /** 预设名：tokens.BOX_PRESETS 的键，或本图 presets 中自定义的键；默认 'box' */
   kind?: string;
@@ -71,14 +85,16 @@ export interface NodeSpec extends BoxStyle {
   pivot?: Pivot;
   w?: number;
   h?: number;
-  label?: string;
+  /** 文字，`\n` 或 `<br>` 换行，空行保留；数组形式为 Span 富文本 */
+  label?: string | Span[];
 }
 
 /** 单元格：size 为沿排列方向的长度 */
 export interface CellSpec extends BoxStyle {
   id?: string;
   size: number;
-  label?: string;
+  /** 文字，`\n` 或 `<br>` 换行，空行保留；数组形式为 Span 富文本 */
+  label?: string | Span[];
   /** 等分为 n 格，用细线分隔 */
   divide?: number;
   /** 等分后每格的文字（长度应 ≤ divide） */
@@ -121,7 +137,8 @@ export interface BraceSpec extends TextStyle {
   color?: Paint;
   strokeWidth?: number;
   dash?: Dash;
-  label?: string;
+  /** 文字，`\n` 或 `<br>` 换行，空行保留；数组形式为 Span 富文本 */
+  label?: string | Span[];
 }
 
 /** 以 at 为圆心的点（或 grid 展开的点阵：首点在 at） */
@@ -136,14 +153,12 @@ export interface DotSpec {
 }
 
 /** 以 at 为对齐点的独立文字 */
-export interface TextSpec {
+export interface TextSpec extends TextStyle {
   at: Place;
-  text: string;
-  color?: Paint;
-  fontSize?: number;
-  font?: Font;
-  bold?: boolean;
-  italic?: boolean;
+  text: string | Span[];
+  /** at 的水平含义：文字块的对齐点，默认 'middle'（居中）；垂直方向始终是视觉中心 */
+  align?: 'start' | 'middle' | 'end';
+  /** 登记为点锚，可被引用为 'id.center'（其他 side 无字体度量，编译期报错） */
   id?: string;
 }
 
@@ -215,11 +230,24 @@ export interface SceneCircle {
   fill: Themed;
 }
 
+/** 行内一个同样式的文字段（相邻同样式 run 合并） */
+export interface SceneRun {
+  text: string;
+  font: string;
+  fill: Themed;
+  fontSize: number;
+  bold: boolean;
+  italic: boolean;
+  /** 相对当前行基线的偏移（已折算 sub/sup 的基线位移） */
+  dy?: number;
+}
+
 export interface SceneText {
   kind: 'text';
   x: number;
   anchor: 'start' | 'middle' | 'end';
-  lines: { text: string; y: number }[];
+  /** 每行是一组 runs；单 run 行渲染为纯 tspan（与旧产物结构一致） */
+  lines: { runs: SceneRun[]; y: number }[];
   fontSize: number;
   font: string;
   bold: boolean;

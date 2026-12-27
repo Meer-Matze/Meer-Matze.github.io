@@ -7,13 +7,11 @@ import {
 	dashArray,
 	expandDots,
 	layoutStrip,
-	layoutText,
 	placeRect,
 	pointsAttr,
 	polylinePath,
 	rectAnchor,
 	resolvePlace,
-	splitLabel,
 	stripSize,
 	type AnchorLookup,
 } from "./geometry";
@@ -114,22 +112,6 @@ describe("strip 布局", () => {
 		expect(layouts[1].rect).toEqual({ x: 40, y: 10, w: 30, h: 20 });
 		expect(layouts[1].dividers).toEqual([[[55, 10], [55, 30]]]);
 		expect(layouts[1].labels).toEqual([{ cx: 47.5, cy: 20, text: "a" }, { cx: 62.5, cy: 20, text: "b" }]);
-	});
-});
-
-describe("文字", () => {
-	it("splitLabel 支持 \\n 与 <br>，保留空行占位", () => {
-		expect(splitLabel("a\nb")).toEqual(["a", "b"]);
-		expect(splitLabel("a<br>b")).toEqual(["a", "b"]);
-		expect(splitLabel("a\n\nb")).toEqual(["a", "", "b"]);
-		expect(splitLabel(undefined)).toEqual([]);
-	});
-
-	it("layoutText 以 y 为块中心；dyEm 整体下移", () => {
-		expect(layoutText("a", 100, 20)).toEqual([{ text: "a", y: 100 }]);
-		expect(layoutText("a\nb", 100, 20)).toEqual([{ text: "a", y: 88 }, { text: "b", y: 112 }]);
-		expect(layoutText("a", 100, 20, 0.35)).toEqual([{ text: "a", y: 107 }]);
-		expect(layoutText("a\n\nb", 100, 20).length).toBe(2);
 	});
 });
 

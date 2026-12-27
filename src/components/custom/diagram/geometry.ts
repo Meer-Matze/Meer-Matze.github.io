@@ -6,7 +6,6 @@ import {
   ARROW_HALF_WIDTH,
   ARROW_LENGTH,
   BRACE_LABEL_GAP,
-  LINE_HEIGHT_RATIO,
   TEXT_CENTER_EM,
 } from './tokens';
 import type {
@@ -19,6 +18,7 @@ import type {
   Place,
   Pt,
   Rect,
+  Span,
   StripSpec,
 } from './types';
 
@@ -32,25 +32,6 @@ export function dashArray(dash: Dash | undefined): string | undefined {
   if (dash === undefined) return undefined;
   const [a, b] = typeof dash === 'number' ? [dash, dash] : dash;
   return a > 0 && b > 0 ? `${fmt(a)} ${fmt(b)}` : undefined;
-}
-
-// ───────── 文字 ─────────
-/** 按 \n 或 <br> 分行；保留空行（用于手动留白）；未提供返回 [] */
-export function splitLabel(text: string | undefined): string[] {
-  if (text === undefined || text === '') return [];
-  return text.replace(/<br\s*\/?>/gi, '\n').split(/\r?\n/);
-}
-
-/**
- * 多行文字的基线位置：整块以 y 为中心垂直排布。
- * dyEm 为整体下移量（单位 em），盒子/竖直大括号内的文字用 TEXT_CENTER_EM 做视觉居中。
- * 空行只占位置、不输出（渲染层无需再过滤）。
- */
-export function layoutText(text: string | undefined, y: number, fontSize: number, dyEm = 0) {
-  const lines = splitLabel(text);
-  const lh = Math.round(fontSize * LINE_HEIGHT_RATIO);
-  const top = y - ((lines.length - 1) * lh) / 2 + dyEm * fontSize;
-  return lines.map((t, i) => ({ text: t, y: top + i * lh })).filter((l) => l.text !== '');
 }
 
 // ───────── 箭头与折线 ─────────
@@ -334,7 +315,7 @@ export interface StripCellLayout {
   /** 等分线（每条为两个端点） */
   dividers: [Pt, Pt][];
   /** 文字块：中心点 + 文字 */
-  labels: { cx: number; cy: number; text: string }[];
+  labels: { cx: number; cy: number; text: string | Span[] }[];
 }
 
 /** strip 的整体尺寸（左上角定在原点时）：单元格长度之和 + 间隔，× 排列方向 */

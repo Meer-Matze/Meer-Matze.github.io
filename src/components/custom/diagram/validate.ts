@@ -15,12 +15,15 @@ import type {
   EdgeSpec,
   NodeSpec,
   PathSpec,
+  Span,
   StripSpec,
   TextSpec,
   TextStyle,
 } from './types';
 
 type Keys<T> = Record<keyof T, 1>;
+/** Span 的对象成员（string | 对象 的联合取不到键） */
+type SpanObj = Extract<Span, { t: string }>;
 
 const TEXT: Keys<TextStyle> = {
   bold: 1,
@@ -86,16 +89,8 @@ const BRACE: Keys<BraceSpec> = {
 };
 const DOT: Keys<DotSpec> = { at: 1, id: 1, r: 1, color: 1, grid: 1 };
 const GRID = { cols: 1, rows: 1, dx: 1, dy: 1 };
-const TEXTSPEC: Keys<TextSpec> = {
-  at: 1,
-  id: 1,
-  text: 1,
-  color: 1,
-  fontSize: 1,
-  font: 1,
-  bold: 1,
-  italic: 1,
-};
+const SPAN: Keys<SpanObj> = { t: 1, bold: 1, italic: 1, font: 1, fontSize: 1, color: 1, sub: 1, sup: 1 };
+const TEXTSPEC: Keys<TextSpec> = { at: 1, id: 1, text: 1, align: 1, ...TEXT };
 const DEFAULTS: Keys<Defaults> = { ...TEXT, lineColor: 1, braceColor: 1 };
 const TOP: Keys<DiagramSpec> = {
   width: 1,
@@ -134,6 +129,7 @@ const LEGACY: Record<string, string> = {
   custom: 'boxes',
   x: 'at（与 y 合写为 at: [x, y]；也支持锚点字符串）',
   y: 'at（与 x 合写为 at: [x, y]；也支持锚点字符串）',
+  color: 'textColor（texts 的颜色字段；Span 片段里仍用 color）',
 };
 
 function distance(a: string, b: string): number {
@@ -199,5 +195,17 @@ export function checkSpec(spec: unknown, name: string): void {
     check(d, DOT, w);
     if (d.grid !== undefined) check(d.grid, GRID, `${w}.grid`);
   });
-  list(spec.texts, at('texts'), (t, w) => check(t, TEXTSPEC, w));
+  list(spec.texts, at('texts'), (t, w) => {
+    check(t, TEXTSPEC, w);
+    // Span 数组：逐项校验（字符串片段合法）
+    if (Array.isArray(t.text)) {
+      t.text.forEach((s, j) => {
+        if (typeof s === 'string') return;
+        check(s, SPAN, `${w}.text[${j}]`);
+        if (typeof (s as { t?: unknown }).t !== 'string') {
+          throw new Error(`${w}.text[${j}]: Span 片段须有字符串字段 t`);
+        }
+      });
+    }
+  });
 }

@@ -778,8 +778,8 @@ $H_i$、$T_i$ 只操作本地栈变量，$L_i$、$U_i$、$S_i$ 操作共享变�
   texts={[
     { at: [160, 8.1], text: '线程2', fontSize: 14 },
     { at: [555, 382.1], text: '线程1', fontSize: 14 },
-    { at: [240, 74.4], text: '安全轨迹线', fontSize: 16, color: 'teal' },
-    { at: [580, 114.4], text: '不安全轨迹线', fontSize: 16, color: 'teal' },
+    { at: [240, 74.4], text: '安全轨迹线', fontSize: 16, textColor: 'teal' },
+    { at: [580, 114.4], text: '不安全轨迹线', fontSize: 16, textColor: 'teal' },
     ...['H1', 'L1', 'U1', 'S1', 'T1'].map((t, i) => ({ at: [230 + 70 * i, 393.8], text: t, fontSize: 12 })),
     ...['H2', 'L2', 'U2', 'S2', 'T2'].map((t, i) => ({ at: [142, 310.8 - 70 * i], text: t, fontSize: 12 })),
   ]}
@@ -1520,7 +1520,7 @@ void *thread(void *vargp)
     { at: [100, 15.8], text: '线程2', fontSize: 12 },
     { at: [250, 355.1], text: '死锁区', fontSize: 14 },
     { at: [250, 275.1], text: '死锁状态', fontSize: 14 },
-    { at: [430, 34.6], text: '...', fontSize: 24, color: 'teal' },
+    { at: [430, 34.6], text: '...', fontSize: 24, textColor: 'teal' },
   ]}
 />
 

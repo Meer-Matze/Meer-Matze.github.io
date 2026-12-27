@@ -14,7 +14,6 @@ import {
   dashArray,
   expandDots,
   layoutStrip,
-  layoutText,
   placeRect,
   pointsAttr,
   polylinePath,
@@ -22,6 +21,7 @@ import {
   stripSize,
 } from './geometry';
 import { createStyle, type ResolvedBox, type ResolvedText } from './style';
+import { checkAlign, layoutSpans } from './text';
 import { fontOf, themed } from './theme';
 import {
   BG,
@@ -43,6 +43,7 @@ import type {
   Scene,
   SceneItem,
   SceneText,
+  Span,
   StripSpec,
 } from './types';
 import { checkSpec } from './validate';
@@ -56,7 +57,7 @@ interface BoxPart {
   rect: Rect;
   style: ResolvedBox;
   dividers: [Pt, Pt][];
-  labels: { cx: number; cy: number; text: string }[];
+  labels: { cx: number; cy: number; text: string | Span[] }[];
 }
 
 export function compile(spec: DiagramSpec): Scene {
@@ -186,15 +187,17 @@ export function compile(spec: DiagramSpec): Scene {
   // ───────── 3. 按绘制顺序产出图元 ─────────
   const items: SceneItem[] = [];
 
+  /** 统一文字管线：盒子 label / 大括号 label / texts 都走 layoutSpans（text.ts） */
   const label = (
     x: number,
     y: number,
-    text: string | undefined,
+    text: string | Span[] | undefined,
     t: ResolvedText,
     anchor: SceneText['anchor'] = 'middle',
     dyEm = 0,
   ) => {
-    const lines = layoutText(text, y, t.fontSize, dyEm);
+    if (text === undefined) return;
+    const lines = layoutSpans(text, t, y, dyEm);
     if (lines.length)
       items.push({
         kind: 'text',
@@ -294,7 +297,9 @@ export function compile(spec: DiagramSpec): Scene {
 
   for (const t of spec.texts ?? []) {
     const [px, py] = place(t.at, 'texts.at');
-    label(px, py, t.text, st.text({ ...t, textColor: t.color }), 'middle', TEXT_CENTER_EM);
+    const anchor = t.align ?? 'middle';
+    checkAlign(anchor, 'texts.align');
+    label(px, py, t.text, st.text(t), anchor, TEXT_CENTER_EM);
   }
 
   // ───────── 4. debug 叠加层：网格 + 包围盒 + 锚点 id（仅调试用，不影响正常图元） ─────────

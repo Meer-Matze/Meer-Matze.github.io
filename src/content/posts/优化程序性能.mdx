@@ -518,7 +518,7 @@ void combine4(vec_ptr v, data_t *dest){
     { at: [180, 385], r: 3, color: 'pink', grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
   ]}
   texts={[['date[0]', 64.4], ['date[1]', 244.4], ['date[n-1]', 464.4], ['date[n]', 644.4]]
-    .map(([t, y]) => ({ at: [100, y], text: t, color: 'teal', fontSize: 16 }))}
+    .map(([t, y]) => ({ at: [100, y], text: t, textColor: 'teal', fontSize: 16 }))}
 />
 
 我们可以清晰地看到，循环体内的操作形成了两条依赖链，分别是`mul`和`add`，而`mul`的延迟相较于`add`更长，因此成为了**关键路径**，决定了整个循环的最低运行时间。
@@ -622,7 +622,7 @@ void combine6(vec_ptr v, data_t *dest){
     { at: [125, 515], r: 3, color: 'pink', grid: { cols: 2, rows: 3, dx: 130, dy: 15 } },
   ]}
   texts={[['date[0]', 64.4], ['date[1]', 144.4], ['date[2]', 314.4], ['date[3]', 394.4], ['date[n-2]', 614.4], ['date[n-1]', 694.4]]
-    .map(([t, y]) => ({ at: [50, y], text: t, color: 'teal', fontSize: 16 }))}
+    .map(([t, y]) => ({ at: [50, y], text: t, textColor: 'teal', fontSize: 16 }))}
 />
 
 性能结果：

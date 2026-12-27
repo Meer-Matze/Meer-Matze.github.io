@@ -373,7 +373,7 @@ endmodule
     { points: ['s2.bottom@40', 'cc.top@-10'], color: 'pink' , arrow: 'both', strokeWidth: 3},
   ]}
   texts={[
-    { at: [600, 280], text: '写回结果 valE / valM 反馈到寄存器文件，供后续指令译码读取', color: 'pink', fontSize: 15, font: 'mono'},
+    { at: [600, 280], text: '写回结果 valE / valM 反馈到寄存器文件，供后续指令译码读取', textColor: 'pink', fontSize: 15, font: 'mono'},
   ]}
 />
 
@@ -789,7 +789,7 @@ $$
   texts={[
     ...Array.from({ length: 7 }, (_, i) => ({ at: [150 + i * 100, 45], text: `周期 ${i + 1}`, fontSize: 18 })),
     ...['任务 1', '任务 2', '任务 3', '任务 4'].map((t, i) => ({ at: [55, 95 + i * 58], text: t, fontSize: 18 })),
-    { at: [400, 320], text: '从周期 3 开始，每个周期完成一个任务', fontSize: 19, color: 'teal', bold: true},
+    { at: [400, 320], text: '从周期 3 开始，每个周期完成一个任务', fontSize: 19, textColor: 'teal', bold: true},
   ]}
 />
 
@@ -835,9 +835,9 @@ $$
   ]}
   texts={[
     { at: [280, 35], text: 'a. 原系统：上一任务的结果供下一任务使用', fontSize: 17 },
-    { at: [510, 210], text: 'Iₙ 的结果 → 下一任务 Iₙ₊₁', color: 'pink', fontSize: 15 },
+    { at: [510, 210], text: 'Iₙ 的结果 → 下一任务 Iₙ₊₁', textColor: 'pink', fontSize: 15 },
     { at: [310, 260], text: 'b. 直接插入三级流水线：反馈晚到，原有依赖被改变', fontSize: 17 },
-    { at: [520, 435], text: 'I1 的结果直到 I4 才返回；I2、I3 已在反馈就绪前启动', color: 'pink', fontSize: 15 },
+    { at: [520, 435], text: 'I1 的结果直到 I4 才返回；I2、I3 已在反馈就绪前启动', textColor: 'pink', fontSize: 15 },
   ]}
 />
 

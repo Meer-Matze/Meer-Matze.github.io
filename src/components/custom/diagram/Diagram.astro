@@ -4,7 +4,7 @@
 import './theme.css';
 import { compile } from './compile';
 import { themeVars } from './theme';
-import type { DiagramSpec } from './types';
+import type { DiagramSpec, SceneText } from './types';
 
 interface Props extends DiagramSpec {
   caption?: string;
@@ -12,6 +12,13 @@ interface Props extends DiagramSpec {
 
 const { caption, ...spec } = Astro.props;
 const scene = compile(spec);
+
+type TextLine = SceneText['lines'][number];
+/** 行是"纯文本"：单 run、无 dy、样式与段落一致——输出与旧产物结构相同的纯 tspan */
+function isPlainLine(l: TextLine, it: SceneText): boolean {
+  const r = l.runs[0];
+  return l.runs.length === 1 && r.dy === undefined && r.font === it.font && r.fontSize === it.fontSize && r.bold === it.bold && r.italic === it.italic;
+}
 ---
 
 <figure class="dfd" style={`max-width:${scene.width}px;${themeVars({ bg: scene.bg })}`}>
@@ -27,7 +34,23 @@ const scene = compile(spec);
         case 'circle':
           return <circle class="f" cx={it.cx} cy={it.cy} r={it.r} style={themeVars({ fill: it.fill })} />;
         case 'text':
-          return <text class="f" text-anchor={it.anchor} font-size={it.fontSize} font-family={it.font} font-weight={it.bold ? 'bold' : undefined} font-style={it.italic ? 'italic' : undefined} style={themeVars({ fill: it.fill })}>{it.lines.map((l) => <tspan x={it.x} y={l.y}>{l.text}</tspan>)}</text>;
+          return (
+            <text class="f" text-anchor={it.anchor} font-size={it.fontSize} font-family={it.font} font-weight={it.bold ? 'bold' : undefined} font-style={it.italic ? 'italic' : undefined} style={themeVars({ fill: it.fill })}>
+              {it.lines.map((l) =>
+                isPlainLine(l, it) ? (
+                  <tspan x={it.x} y={l.y}>{l.runs[0].text}</tspan>
+                ) : (
+                  <tspan x={it.x} y={l.y}>
+                    {l.runs.map((r) => (
+                      <tspan dy={r.dy} font-size={r.fontSize !== it.fontSize ? r.fontSize : undefined} font-family={r.font !== it.font ? r.font : undefined} font-weight={r.bold !== it.bold ? (r.bold ? 'bold' : 'normal') : undefined} font-style={r.italic !== it.italic ? (r.italic ? 'italic' : 'normal') : undefined} style={r.fill.light !== it.fill.light ? themeVars({ fill: r.fill }) : undefined}>
+                        {r.text}
+                      </tspan>
+                    ))}
+                  </tspan>
+                ),
+              )}
+            </text>
+          );
       }
     })}
   </svg>

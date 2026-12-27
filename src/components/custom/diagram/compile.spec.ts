@@ -117,9 +117,12 @@ describe("validate（LEGACY 迁移提示）", () => {
 		).toThrow(/at: \[x, y\]/);
 	});
 
-	it("texts 里的 color 仍合法（P2 才移除）", () => {
+	it("texts 的 color 提示改用 textColor", () => {
 		expect(() =>
 			checkSpec({ width: 10, height: 10, texts: [{ at: [5, 5], text: "a", color: "blue" }] }, "t"),
+		).toThrow(/textColor/);
+		expect(() =>
+			checkSpec({ width: 10, height: 10, texts: [{ at: [5, 5], text: "a", textColor: "blue" }] }, "t"),
 		).not.toThrow();
 	});
 
@@ -132,10 +135,22 @@ describe("validate（LEGACY 迁移提示）", () => {
 					debug: true,
 					boxes: [{ at: [5, 5], pivot: "top" }],
 					dots: [{ at: [1, 1], id: "d" }],
-					texts: [{ at: [1, 1], text: "a", id: "t" }],
+					texts: [{ at: [1, 1], text: "a", id: "t", align: "start" as const }],
 				},
 				"t",
 			),
 		).not.toThrow();
+	});
+
+	it("Span 数组逐项校验：未知字段与缺失 t 报错", () => {
+		expect(() =>
+			checkSpec({ width: 10, height: 10, texts: [{ at: [1, 1], text: ["a", { t: "b", bold: true }] }] }, "t"),
+		).not.toThrow();
+		expect(() =>
+			checkSpec({ width: 10, height: 10, texts: [{ at: [1, 1], text: [{ t: "b", unk: 1 }] }] }, "t"),
+		).toThrow(/unk/);
+		expect(() =>
+			checkSpec({ width: 10, height: 10, texts: [{ at: [1, 1], text: [{ bold: true }] }] }, "t"),
+		).toThrow(/t\b/);
 	});
 });

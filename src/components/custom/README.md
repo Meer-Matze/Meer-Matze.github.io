@@ -141,15 +141,38 @@ strip 单元格默认直角（`rx: 0`）。
 
 ### 5.2 `texts`
 
-| 字段                              | 默认                 | 说明                                                                        |
-| --------------------------------- | -------------------- | --------------------------------------------------------------------------- |
-| `at`                              | 必填                 | **文字块的视觉中心**（水平居中；多行整体垂直居中）；`[x, y]` 或锚点字符串   |
-| `id`                              | 无                   | 登记为点锚，可被引用为 `'id.center'`（其他 side 无宽度度量，编译期报错）    |
-| `text`                            | 必填                 | 文字，`\n` 或 `<br>` 换行，空行保留                                         |
-| `color`                           | `defaults.textColor` | 颜色                                                                        |
-| `fontSize` `font` `bold` `italic` | 来自 `defaults`      | `bold`/`italic` 作用于整段文字；同一 label 内部分文字加粗请拆成两个 `texts` |
+| 字段                              | 默认                 | 说明                                                                     |
+| --------------------------------- | -------------------- | ------------------------------------------------------------------------ |
+| `at`                              | 必填                 | **文字块的视觉中心**（多行整体垂直居中）；`[x, y]` 或锚点字符串         |
+| `text`                            | 必填                 | 文字：字符串，或 `Span[]` 富文本（见 5.3）；`\n`/`<br>` 换行，空行保留   |
+| `align`                           | `'middle'`           | `at` 的水平含义：`'start'` 左对齐 / `'middle'` 居中 / `'end'` 右对齐     |
+| `id`                              | 无                   | 登记为点锚，可被引用为 `'id.center'`（其他 side 无字体度量，编译期报错） |
+| `textColor`                       | `defaults.textColor` | 颜色                                                                     |
+| `fontSize` `font` `bold` `italic` | 来自 `defaults`      | `bold`/`italic` 作用于整段文字；部分文字加粗/变色用 Span（见 5.3）       |
 
-文字规则（盒子、大括号、`texts` 通用）：行高 = `round(fontSize × 1.2)`；整块以给定点为中心，再整体下移 `0.35 × fontSize` 做视觉居中（`tokens.TEXT_CENTER_EM`）。水平大括号的文字不做这个下移。
+### 5.3 Span（部分样式的富文本）
+
+`texts.text` 与各处 `label`（盒子、单元格、大括号）都接受数组形式，每个元素是字符串或片段对象：
+
+```mdx
+<Diagram ... texts={[
+  { at: 'pt.center@0,40', text: ['2', { t: 'k', sup: true }, ' 个页面，指针 ', { t: 'PTBR', bold: true, textColor: 'blue' }] },
+]} />
+```
+
+| 片段字段          | 说明                                              |
+| ----------------- | ------------------------------------------------- |
+| `t`               | 必填；可含 `\n` 或 `<br>` 换行                    |
+| `bold` `italic`   | 缺省继承整段样式                                  |
+| `font` `fontSize` | 同上；命名字体见 8.2                              |
+| `color`           | 片段颜色（整段颜色的字段名是 `textColor`，不同）  |
+| `sub` `sup`       | 下标 / 上标：字号 ×0.75，基线偏移 +0.18em / −0.35em |
+
+规则：数组元素是**行内序列**（依次拼接，`\n`/`<br>` 处换行）；相邻同样式的片段自动合并；不做字符串行内标记解析（`**`、`~` 等按原样输出）。盒子/大括号的 `label` 是语法糖（中心定位 + 段落样式），同样接受 Span 数组。
+
+### 5.4 文字规则
+
+文字规则（盒子、大括号、`texts` 通用）：行高 = `round(fontSize × 1.2)`；整块以给定点为中心，再整体下移 `0.35 × fontSize` 做视觉居中（`tokens.TEXT_CENTER_EM`）。水平大括号的文字不做这个下移。渲染上，无富文本的行输出纯 `<tspan>`（与旧产物结构一致）；富文本行逐 run 输出嵌套 `<tspan>`，`dy` 的累积复位在管线内处理。
 
 ## 6. 预设与 kind
 
@@ -267,7 +290,8 @@ import { trapezoid } from "../components/diagram/shapes";
 | `style.ts`      | 默认值与预设层叠，所有 `?? 默认值` 只在这里       | theme, tokens  |
 | `validate.ts`   | 字段白名单校验与迁移提示                          | types          |
 | `shapes.ts`     | 形状工厂（梯形、圆柱…），只依赖类型               | types          |
-| `geometry.ts`   | 纯几何：箭头、大括号、锚点、pivot 落位、strip、文字布局 | tokens         |
+| `text.ts`       | 文字管线：Span → 行/run 布局、dy 累积复位         | tokens, theme, types |
+| `geometry.ts`   | 纯几何：箭头、大括号、锚点、pivot 落位、strip     | tokens         |
 | `compile.ts`    | Spec → Scene（校验 → 样式 → 锚点登记/递归解析 → 绘制顺序 → debug 叠加层） | 以上全部       |
 | `theme.css`     | 明暗主题的唯一实现                                | 无             |
 | `Diagram.astro` | 渲染层：遍历与格式化 `scene.items`                | compile, theme |
