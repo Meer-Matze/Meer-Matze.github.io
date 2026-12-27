@@ -17,7 +17,7 @@ import {
 } from './geometry';
 import { createStyle, type ResolvedBox, type ResolvedText } from './style';
 import { themed } from './theme';
-import { BG, BRACE_STROKE, TEXT_CENTER_EM, DOT_R, EDGE_STROKE, STRIP_BASE } from './tokens';
+import { BG, BRACE_STROKE, DEBUG_ANCHOR, DEBUG_GRID, TEXT_CENTER_EM, DOT_R, EDGE_STROKE, STRIP_BASE } from './tokens';
 import { checkSpec } from './validate';
 import type { DiagramSpec, NodeSpec, Pt, Rect, Scene, SceneItem, SceneText, StripSpec } from './types';
 
@@ -117,6 +117,21 @@ export function compile(spec: DiagramSpec): Scene {
   }
 
   for (const t of spec.texts ?? []) label(t.x, t.y, t.text, st.text({ ...t, textColor: t.color }), 'middle', TEXT_CENTER_EM);
+
+  // ───────── debug 叠加层：网格 + 包围盒 + 锚点 id（仅调试用，不影响正常图元） ─────────
+  if (spec.debug) {
+    const step = 20;
+    const grid: string[] = [];
+    for (let x = step; x < spec.width; x += step) grid.push(`M ${x} 0 V ${spec.height}`);
+    for (let y = step; y < spec.height; y += step) grid.push(`M 0 ${y} H ${spec.width}`);
+    if (grid.length) items.push({ kind: 'path', d: grid.join(' '), stroke: DEBUG_GRID, strokeWidth: 1, dash: dashArray([2, 4]) });
+    const dbg = st.text({ fontSize: 10, font: 'mono', textColor: DEBUG_ANCHOR, bold: true });
+    for (const p of parts) {
+      const r = p.rect;
+      items.push({ kind: 'path', d: polylinePath([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h], [r.x, r.y]]), stroke: DEBUG_ANCHOR, strokeWidth: 1, dash: dashArray([4, 3]) });
+      if (p.id) label(r.x, r.y - 2, p.id, dbg, 'start');
+    }
+  }
 
   return { width: spec.width, height: spec.height, label: spec.label ?? '示意图', bg: themed(spec.bg, BG), items };
 }

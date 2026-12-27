@@ -67,6 +67,17 @@ export const BRACE_LABEL_GAP = 10; // 大括号突起点到文字的距离（px�
 export const ARROW_LENGTH = 3;
 export const ARROW_HALF_WIDTH = 1.25;
 
+// ───────── debug 叠加层 ─────────
+export const DEBUG_GRID: Themed = {
+  light: 'oklch(0.70 0.02 var(--hue, 250) / 0.5)',
+  dark: 'oklch(0.40 0.02 var(--hue, 250) / 0.5)',
+};
+/** debug 包围盒/锚点标注：品红系，与语料常用色区分 */
+export const DEBUG_ANCHOR: Themed = {
+  light: 'oklch(0.55 0.20 340)',
+  dark: 'oklch(0.70 0.18 340)',
+};
+
 // ───────── 盒子预设 ─────────
 // 层叠顺序：BOX_BASE ← BOX_PRESETS[kind] ← 本图 presets[kind] ← 元素自身样式
 // 新增内置预设：只需在 BOX_PRESETS 里加一项，其余文件无需改动。

@@ -149,6 +149,8 @@ export interface DiagramSpec {
   height: number;
   label?: string; // aria-label
   bg?: Paint;
+  /** 叠加坐标网格（20px）、已登记包围盒、锚点 id（仅调试用） */
+  debug?: boolean;
   defaults?: Defaults;
   /** 本图自定义预设：{ mem: { rx: 0, stroke: 'violet' } }，之后写 kind: 'mem' */
   presets?: Record<string, BoxPreset>;

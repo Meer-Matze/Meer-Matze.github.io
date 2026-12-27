@@ -25,7 +25,7 @@ const GRID = { cols: 1, rows: 1, dx: 1, dy: 1 };
 const TEXTSPEC: Keys<TextSpec> = { x: 1, y: 1, text: 1, color: 1, fontSize: 1, font: 1, bold: 1, italic: 1};
 const DEFAULTS: Keys<Defaults> = { ...TEXT, lineColor: 1, braceColor: 1 };
 const TOP: Keys<DiagramSpec> = {
-  width: 1, height: 1, label: 1, bg: 1, defaults: 1, presets: 1,
+  width: 1, height: 1, label: 1, bg: 1, debug: 1, defaults: 1, presets: 1,
   boxes: 1, edges: 1, paths: 1, braces: 1, dots: 1, texts: 1,
 };
 
