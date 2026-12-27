@@ -1,6 +1,6 @@
 # Code groups
 
-Firefly uses `rehype-code-group` for Markdown code tabs, with Expressive Code for highlighting, code titles, line numbers, diffs, folding and copy buttons. The live examples are in `src/content/posts/code-examples.md`.
+Firefly uses `rehype-code-group` for Markdown code tabs, with Expressive Code for highlighting, code titles, line numbers, diffs, folding and copy buttons. No article in this fork currently uses code groups; live examples can be found in the upstream Firefly demo.
 
 ## Integration
 
@@ -55,11 +55,9 @@ A group containing fences such as `sh [npm]` can omit `labels=[...]`. A grouped 
 pnpm check
 pnpm type-check
 pnpm build
-pnpm exec playwright install chromium
-pnpm test:code-groups
 ```
 
-The browser suite serves the production build through `astro preview` on port 4336. It verifies the existing compact examples, rich text and code in one tab, fence labels and emoji, generated package-manager commands, keyboard focus, Swup navigation, sync, persistence, narrow layouts, themes, RTL, no-JavaScript output and print. Node 22's build job runs these tests in CI.
+The former Playwright suite (`test:code-groups`, which served the production build on port 4336 and exercised the tabs end to end) was removed: its target article `src/content/posts/code-examples.md` does not exist in this fork, so every test failed. If you add an article that uses code groups, restore the suite from git history (`src/components/features/CodeGroupManager.spec.ts` + `playwright.config.ts`, deleted in `4233d53b`) and extend it to your article.
 
 ## Screenshots
 

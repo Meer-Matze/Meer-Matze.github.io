@@ -17,11 +17,13 @@ Firefly is a feature-rich static blog theme built on **Astro 7** with **Svelte 5
 | `pnpm type-check` | `tsc --noEmit --isolatedDeclarations` (covers `src/` and `scripts/`) |
 | `pnpm lint` | Biome lint + auto-fix |
 | `pnpm format` | Biome format |
+| `pnpm test` | Vitest unit tests (53) |
+| `pnpm test:render` | Vitest via `vitest.astro.config.ts` — all 57 tests incl. render-layer specs; what CI runs |
 | `pnpm new-post <filename>` | Scaffold a new blog post |
 | `pnpm new-dynamic` (`new-d`) | Scaffold a new dynamic (microblog) entry |
 | `pnpm lqips` | Regenerate LQIP data into `src/constants/lqips.json` |
 
-Package manager is **pnpm** (enforced). Node.js >= 22 required.
+Package manager is **pnpm** (enforced). Node.js >= 22.23.4 required (CI uses Node 24).
 
 ## Architecture
 
@@ -78,13 +80,22 @@ Defined in `src/content.config.ts`:
 - Relaxed rules for `.svelte`/`.astro`/`.vue` files (`useConst`, `useImportType`, `noUnusedVariables`, `noUnusedImports` off)
 - `pnpm lint`/`pnpm format` only target `./src` — `scripts/` is type-checked (tsconfig `include`) but not linted, and currently has pre-existing Biome findings
 - `scripts/subset-font.d.ts` is a hand-written ambient declaration for the untyped `subset-font` package
+- `pnpm lint`/`pnpm format` target `./src ./scripts`; CI runs `biome ci ./src` ("Code quality" workflow)
 - Commit convention: **Conventional Commits** (`feat:`, `fix:`, `chore:`, etc.)
+
+## Testing
+
+Vitest is the unit-test runner: `pnpm test` (53 logic tests) and `pnpm test:render` (57, adds render-layer specs that compile `.astro` via the Astro container). CI runs `astro check`, `pnpm type-check`, `pnpm astro build`, and `pnpm test:render` in the "Build and Check" workflow. There is no Playwright suite — the previous code-group e2e spec was removed because its target article (`/posts/code-examples/`) does not exist in this fork.
+
+## Diagram Component
+
+`src/components/custom/diagram/` is the custom SVG diagram DSL (usage documented in `src/components/custom/README.md`). Before changing it — especially refactors, new syntax, or new primitives — read `DESIGN.md` in that directory, which records design decisions and their rationale. Overturning a decision there requires stating why its "reconsider when" condition has been met and getting approval first.
 
 ## Build Pipeline
 
-Multi-step: `scripts/generate-lqips.ts` → `scripts/generate-vndb-covers.ts` → `astro build` → `scripts/prune-pio-assets.ts` → `scripts/subset-fonts.ts` → `scripts/minify-inline-scripts.ts` → `pagefind --site dist`
+Multi-step: `scripts/generate-github-card-data.ts` → `scripts/generate-lqips.ts` → `scripts/generate-vndb-covers.ts` → `astro build` → `scripts/prune-pio-assets.ts` → `scripts/subset-fonts.ts` → `scripts/minify-inline-scripts.ts` → `pagefind --site dist`
 
-LQIP data is generated into `src/constants/lqips.json` and committed — regenerate with `pnpm lqips`. Icon data lives in `src/constants/icons-data.json` (committed, Biome-ignored, consumed by `src/components/common/Icon.svelte`) but has no generator script in the current build.
+LQIP data is generated into `src/constants/lqips.json` and committed — regenerate with `pnpm lqips`. Icon data lives in `src/constants/icons-data.json` (committed, consumed by `Icon.svelte` and `SharePoster.svelte`); it has no generator script. `scripts/generate-icons.js` instead regenerates `src/constants/icons.ts` (`node scripts/generate-icons.js`, run manually when posts add icons — it scans content for icon references), but that file is currently unreferenced by any component.
 
 `generate-vndb-covers.ts` downloads VNDB cover art into `public/vndb-covers/` (gitignored, skips files that already exist). It no-ops unless `siteConfig.vndb` has a `userId`, `downloadCovers: true`, and `mode: "static"`.
 
@@ -92,7 +103,7 @@ LQIP data is generated into `src/constants/lqips.json` and committed — regener
 
 ## Deployment
 
-- **Vercel** (default, `vercel.json`)
-- **Cloudflare Workers** (`wrangler.jsonc`, set `CF_WORKERS` env var)
+- **GitHub Pages** (this fork's actual setup): push to `main` triggers `.github/workflows/deploy.yml` — build with Node 24 + pnpm, upload `dist/`, deploy via `actions/deploy-pages`. PRs and pushes also run `.github/workflows/build.yml` (check/build/test gates) and `.github/workflows/biome.yml` (lint).
+- Upstream's alternative targets are still present but unused here: **Vercel** (`vercel.json`) and **Cloudflare Workers** (`wrangler.jsonc`, set `CF_WORKERS` env var).
 - Static output to `dist/`
 
