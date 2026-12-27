@@ -5,8 +5,6 @@
 //   渲染层（Diagram.astro）只做遍历与格式化，不做任何几何、布局或默认值决策。
 // ─────────────────────────────────────────────────────────────
 import {
-  type AnchorEntry,
-  type AnchorLookup,
   braceLabelPos,
   bracePath,
   buildEdge,
@@ -17,9 +15,9 @@ import {
   placeRect,
   pointsAttr,
   polylinePath,
-  resolvePlace,
   stripSize,
 } from './geometry';
+import { createRegistry } from './registry';
 import { createStyle, type ResolvedBox, type ResolvedText } from './style';
 import { checkAlign, layoutSpans } from './text';
 import { fontOf, themed } from './theme';
@@ -48,8 +46,6 @@ import type {
 } from './types';
 import { checkSpec } from './validate';
 
-const ID_RE = /^[A-Za-z_][\w-]*$/;
-
 /** 一个已定位、已定样式的盒子（节点，或 strip 中的一个单元格） */
 interface BoxPart {
   id?: string;
@@ -66,50 +62,8 @@ export function compile(spec: DiagramSpec): Scene {
   if (!(spec.width > 0) || !(spec.height > 0)) throw new Error(`${name}: width/height 必须是正数`);
 
   const st = createStyle(spec);
-
-  // ───────── 1. 锚点登记表：id → 矩形（盒子/单元格/strip 整体）或点（文字/圆点） ─────────
-  //   所有 id 先登记为惰性条目，解析时现场计算并递归下探依赖（与声明顺序无关）；
-  //   resolving/chain 用于检测循环引用并输出完整链路（a → b → c → a）。
-  const entries = new Map<string, AnchorEntry>();
-  const pendings = new Map<string, { where: string; make: () => AnchorEntry }>();
-  const resolving = new Set<string>();
-  const chain: string[] = [];
-
-  /** 登记一个可引用对象；id 未提供则跳过 */
-  const register = (id: string | undefined, where: string, make: () => AnchorEntry) => {
-    if (id === undefined) return;
-    if (!ID_RE.test(id))
-      throw new Error(`${where}: id "${id}" 非法（须以字母/下划线开头，仅含字母数字 _ -）`);
-    if (pendings.has(id)) throw new Error(`${where}: id "${id}" 重复`);
-    pendings.set(id, { where, make });
-  };
-
-  const resolveId = (id: string): AnchorEntry => {
-    const cached = entries.get(id);
-    if (cached) return cached;
-    if (resolving.has(id)) throw new Error(`${name}: 锚点循环引用 ${[...chain, id].join(' → ')}`);
-    const p = pendings.get(id);
-    if (!p) {
-      const known = [...pendings.keys()].join(', ') || '（无）';
-      throw new Error(`${name}: 未知的 id "${id}"；已定义：${known}`);
-    }
-    resolving.add(id);
-    chain.push(id);
-    try {
-      const entry = p.make();
-      entries.set(id, entry);
-      return entry;
-    } finally {
-      resolving.delete(id);
-      chain.pop();
-    }
-  };
-
-  const lookup: AnchorLookup = {
-    get: resolveId,
-    ids: () => [...pendings.keys()],
-  };
-  const place = (p: Place, where: string) => resolvePlace(p, lookup, `${name} ${where}`);
+  const reg = createRegistry(name);
+  const place = (p: Place, where: string) => reg.place(p, where);
 
   // 节点 rect：at（可锚点）+ 尺寸 + pivot（默认 'center'）
   const nodeRect = (b: NodeSpec, where: string): Rect => {
@@ -135,30 +89,26 @@ export function compile(spec: DiagramSpec): Scene {
     const where = `${name} boxes[${i}]`;
     if ('cells' in b) {
       b.cells.forEach((cell, j) => {
-        register(cell.id, `${where}.cells[${j}]`, () => ({
+        reg.register(cell.id, `${where}.cells[${j}]`, () => ({
           rect: stripLayoutAt(b, where).layouts[j].rect,
         }));
       });
-      register(b.id, where, () => {
-        const { layouts, bbox } = stripLayoutAt(b, where);
-        // 单元格与 strip 整体共享一次布局计算：先解析到的把结果放进 entries，后者直接复用
-        layouts.forEach(({ cell, rect }) => {
-          if (cell.id !== undefined && !entries.has(cell.id) && pendings.has(cell.id))
-            entries.set(cell.id, { rect });
-        });
+      reg.register(b.id, where, () => {
+        // 单元格条目由各自的 make 计算（纯函数，重复计算无副作用）；strip 整体只需 bbox
+        const { bbox } = stripLayoutAt(b, where);
         return { rect: bbox };
       });
     } else {
-      register(b.id, where, () => ({ rect: nodeRect(b, where) }));
+      reg.register(b.id, where, () => ({ rect: nodeRect(b, where) }));
     }
   });
   (spec.texts ?? []).forEach((t, i) => {
-    register(t.id, `${name} texts[${i}]`, () => ({
+    reg.register(t.id, `${name} texts[${i}]`, () => ({
       pt: place(t.at, `${name} texts[${i}].at`),
     }));
   });
   (spec.dots ?? []).forEach((d, i) => {
-    register(d.id, `${name} dots[${i}]`, () => ({
+    reg.register(d.id, `${name} dots[${i}]`, () => ({
       pt: place(d.at, `${name} dots[${i}].at`),
     }));
   });
@@ -304,7 +254,7 @@ export function compile(spec: DiagramSpec): Scene {
 
   // ───────── 4. debug 叠加层：网格 + 包围盒 + 锚点 id（仅调试用，不影响正常图元） ─────────
   if (spec.debug) {
-    for (const id of pendings.keys()) resolveId(id);
+    reg.resolveAll();
     const step = 20;
     const grid: string[] = [];
     for (let x = step; x < spec.width; x += step) grid.push(`M ${x} 0 V ${spec.height}`);
@@ -324,7 +274,7 @@ export function compile(spec: DiagramSpec): Scene {
       italic: false,
       fill: DEBUG_ANCHOR,
     };
-    for (const [id, entry] of entries) {
+    for (const [id, entry] of reg.resolved()) {
       if ('rect' in entry) {
         const r = entry.rect;
         items.push({

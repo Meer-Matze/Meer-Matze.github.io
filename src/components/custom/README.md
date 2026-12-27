@@ -280,7 +280,35 @@ import { trapezoid } from "../components/diagram/shapes";
 
 `at` 的解析是递归的：引用未定位的盒子时先解析它，因此**声明顺序无关**；循环引用报错并输出完整链路（如 `a → b → c → a`）。组合写法恰有一个分号，且两侧均非空；裸数字是单个绝对坐标分量。id 未定义或写法非法（如 `@1,2,3`、`@,5`、`a.top;`）时构建期报错。
 
-## 9. 文件结构与扩展点
+## 9. 编写体验
+
+### 9.1 复杂图移到 `.ts` 文件
+
+图的 props 很长（如整页硬件结构图）时，把 spec 移到文章目录下的 `diagrams.ts`，MDX 里展开引用：
+
+```mdx
+---
+import Diagram from '@/components/custom/diagram/Diagram.astro';
+import { seqFig } from './diagrams';
+---
+
+<Diagram {...seqFig} caption="..." />
+```
+
+```ts
+// src/content/posts/<文章>/diagrams.ts
+import type { DiagramSpec } from '@/components/custom/diagram/types';
+
+export const seqFig: DiagramSpec = { width: 970, height: 1020, defaults: {...}, ... };
+```
+
+好处：编辑器补全与 tsc 类型检查（MDX 的 props 没有类型检查，拼错字段只能靠 validate.ts 构建期报错）；辅助函数（边样式、坐标生成）有了明确的归属。content loader 只匹配 `**/*.{md,mdx}`，`.ts` 不会被误收录为文章；文章挪进目录（`index.mdx`）不影响 slug。示范：`src/content/posts/处理器结构体系/`。注意 `type-check` 脚本开了 `isolatedDeclarations`，导出的 spec 需要显式的 `: DiagramSpec` 注解。
+
+### 9.2 `debug` 开关
+
+手写图时给 `<Diagram debug ...>` 叠加：20px 坐标网格、所有已登记 id 的包围盒（品红虚线）与锚点标注。在 compile 期注入 Scene 项，关闭时零成本，不影响产物结构之外的正确性。
+
+## 10. 文件结构与扩展点
 
 | 文件            | 职责                                              | 依赖           |
 | --------------- | ------------------------------------------------- | -------------- |
@@ -292,6 +320,7 @@ import { trapezoid } from "../components/diagram/shapes";
 | `shapes.ts`     | 形状工厂（梯形、圆柱…），只依赖类型               | types          |
 | `text.ts`       | 文字管线：Span → 行/run 布局、dy 累积复位         | tokens, theme, types |
 | `geometry.ts`   | 纯几何：箭头、大括号、锚点、pivot 落位、strip     | tokens         |
+| `registry.ts`   | 锚点登记表：惰性条目、递归解析、环检测            | geometry, types |
 | `compile.ts`    | Spec → Scene（校验 → 样式 → 锚点登记/递归解析 → 绘制顺序 → debug 叠加层） | 以上全部       |
 | `theme.css`     | 明暗主题的唯一实现                                | 无             |
 | `Diagram.astro` | 渲染层：遍历与格式化 `scene.items`                | compile, theme |
