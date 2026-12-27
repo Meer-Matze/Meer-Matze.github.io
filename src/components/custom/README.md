@@ -333,3 +333,7 @@ export const seqFig: DiagramSpec = { width: 970, height: 1020, defaults: {...}, 
 | 文字垂直居中的松紧        | `tokens.ts` 的 `TEXT_CENTER_EM`                                                                                                              |
 | 明暗切换的判定方式        | `theme.css`（`html.dark` 选择器）                                                                                                            |
 | 新增图元类型              | `types.ts`（Spec 字段）→ `validate.ts`（白名单）→ `compile.ts`（产出 Scene 项）；若是全新的 Scene 项种类，再加 `Diagram.astro` 的一个 `case` |
+
+### 10.1 图内公式的决定（已搁置）
+
+曾实验构建期 MathJax 渲染图内公式，结论：`\text{中文}` 按 1em/字固定步进（无字体度量，会错位），KaTeX + foreignObject 的 Safari 行为无法本地验证——**搁置，不接入**。现有图的公式类需求（下标 `date[n-1]`、幂 `2^k`）用 Span 的 `sub`/`sup` 覆盖。完整记录在 git 历史的 `scripts/diagram-math-spike.md`（提交 `5468e6ef` 附近）。
