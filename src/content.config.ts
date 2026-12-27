@@ -1,5 +1,5 @@
-import { readdirSync } from "node:fs";
 import { defineCollection } from "astro:content";
+import { readdirSync } from "node:fs";
 import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
 import { type ZodType, z } from "astro/zod";

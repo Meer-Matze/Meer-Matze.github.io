@@ -35,7 +35,7 @@
 - 样式：Tailwind CSS 4
 - 内容：MDX、KaTeX 公式、Expressive Code 代码高亮、remark / rehype 插件链
 - 搜索：Pagefind 构建期索引
-- 测试：Vitest（单元 + 渲染层）、Playwright
+- 测试：Vitest（单元 + 渲染层）
 - 工具链：pnpm、Biome
 
 ## 常用命令
@@ -50,7 +50,6 @@
 | `pnpm type-check` | TypeScript 类型检查 |
 | `pnpm test` | 单元测试（53 项） |
 | `pnpm test:render` | 渲染层测试（共 57 项，含单元测试） |
-| `pnpm test:code-groups` | Playwright 代码分组测试（需 Chromium） |
 | `pnpm lint` / `pnpm format` | Biome 检查与格式化 |
 | `pnpm new-post` | 新建一篇文章 |
 

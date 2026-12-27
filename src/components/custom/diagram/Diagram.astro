@@ -1,14 +1,14 @@
 ---
 // Diagram.astro —— 渲染层：只遍历 compile() 的结果，不含任何计算。
 // 零客户端 JS：不要加 client:* 指令。
-import './theme.css';
-import { compile } from './compile';
-import { isPlainLine, runOverride } from './text';
-import { themeVars } from './theme';
-import type { DiagramSpec } from './types';
+import "./theme.css";
+import { compile } from "./compile";
+import { isPlainLine, runOverride } from "./text";
+import { themeVars } from "./theme";
+import type { DiagramSpec } from "./types";
 
 interface Props extends DiagramSpec {
-  caption?: string;
+	caption?: string;
 }
 
 const { caption, ...spec } = Astro.props;

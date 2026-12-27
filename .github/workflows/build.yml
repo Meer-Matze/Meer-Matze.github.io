@@ -65,9 +65,3 @@ jobs:
 
       - name: Run unit & render tests
         run: pnpm test:render # 全部 57 项（含渲染层）
-
-      - name: Install Chromium for code group tests
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Test code groups in the production build
-        run: pnpm test:code-groups

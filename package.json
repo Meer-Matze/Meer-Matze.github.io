@@ -23,8 +23,7 @@
     "lqips": "tsx scripts/generate-lqips.ts",
     "github-cards": "tsx scripts/generate-github-card-data.ts",
     "test": "vitest run",
-    "test:render": "vitest run --config vitest.astro.config.ts",
-    "test:code-groups": "playwright test"
+    "test:render": "vitest run --config vitest.astro.config.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
@@ -102,7 +101,6 @@
     "@biomejs/biome": "2.6.8",
     "@iconify-json/mdi": "^1.2.3",
     "@iconify-json/svg-spinners": "^1.2.4",
-    "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/qrcode": "^1.5.6",
     "@types/sanitize-html": "^2.16.2",

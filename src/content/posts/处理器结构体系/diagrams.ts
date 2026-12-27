@@ -2,7 +2,13 @@
 //   （content loader 只匹配 md/mdx，.ts 不会被误收录；文章 slug: csapp4，挪进目录不影响 URL）
 //   `satisfies DiagramSpec` 校验字段名；tsc 直接检查本文件——改字段名时这里会跟着报错。
 import { ellipse, trapezoid } from "@/components/custom/diagram/shapes";
-import type { BoxPreset, DiagramSpec, EdgeSpec, Paint, Place } from "@/components/custom/diagram/types";
+import type {
+	BoxPreset,
+	DiagramSpec,
+	EdgeSpec,
+	Paint,
+	Place,
+} from "@/components/custom/diagram/types";
 
 /** 边 points 的宽松入参：锚点字符串、[x,y] 或 JS 推断出的 number[]（运行时由 compile 校验） */
 type LoosePoints = ReadonlyArray<Place | number[]>;
