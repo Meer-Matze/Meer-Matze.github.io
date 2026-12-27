@@ -325,8 +325,6 @@ export const seqFig: DiagramSpec = { width: 970, height: 1020, defaults: {...}, 
 | `theme.css`     | 明暗主题的唯一实现                                | 无             |
 | `Diagram.astro` | 渲染层：遍历与格式化 `scene.items`                | compile, theme |
 
-产物回归：`pnpm astro build && npx tsx scripts/diagram-baseline.ts compare`——34 张图的 SVG 与 `scripts/diagram-baselines/` 逐字节对比（规范化后）；改动几何/渲染时应保持一致，视觉变化须显式重建基线（`extract` 子命令）。
-
 | 想改的东西                | 改哪里                                                                                                                                       |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | 色板、字体、默认字号/线宽 | `tokens.ts`                                                                                                                                  |
