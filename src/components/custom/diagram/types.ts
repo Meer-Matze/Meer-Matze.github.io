@@ -15,11 +15,15 @@ export interface Rect {
   h: number;
 }
 
-/** 'id.side' 或 'id.side@offset'；side ∈ top|bottom|left|right|center，offset 为沿边方向的像素偏移 */
+/** 锚点的边：'id.side' 或 'id.side@offset'；side ∈ top|bottom|left|right|center，offset 为沿边方向的像素偏移 */
 export type Anchor = string;
 
 /** 点：绝对坐标，或节点/单元格的锚点 */
 export type Place = Pt | Anchor;
+
+/** 盒子的哪个点落在 at 上（Side 或左上角） */
+export type Side = 'top' | 'bottom' | 'left' | 'right' | 'center';
+export type Pivot = Side | 'top-left';
 
 /** 命名色（tokens.PALETTE 的键） | 任意 CSS 颜色 | 明暗双主题 */
 export type Paint = string | { light: string; dark: string };
@@ -59,11 +63,12 @@ export interface BoxPreset extends BoxStyle {
   h?: number;
 }
 
-/** 以 (x, y) 为中心的盒子 */
+/** 以 at（配 pivot）定位的盒子：pivot 指定盒子的哪个点落在 at 上，默认 'center' */
 export interface NodeSpec extends BoxStyle {
   id?: string;
-  x: number;
-  y: number;
+  at: Place;
+  /** 盒子的哪个点落在 at 上：默认 'center' */
+  pivot?: Pivot;
   w?: number;
   h?: number;
   label?: string;
@@ -82,8 +87,10 @@ export interface CellSpec extends BoxStyle {
 
 /** 一排/一列连续（或等间隔）的单元格：内存布局、表格、缓存行等 */
 export interface StripSpec extends BoxStyle {
-  x: number; // 左上角
-  y: number;
+  id?: string;
+  /** 左上角位置（pivot 默认 'top-left'，可改） */
+  at: Place;
+  pivot?: Pivot;
   dir?: 'h' | 'v'; // 排列方向，默认 'v'
   cross: number; // 垂直于排列方向的尺寸（dir='v' 时为宽，dir='h' 时为高）
   gap?: number; // 单元格间隔，默认 0
@@ -117,24 +124,27 @@ export interface BraceSpec extends TextStyle {
   label?: string;
 }
 
+/** 以 at 为圆心的点（或 grid 展开的点阵：首点在 at） */
 export interface DotSpec {
-  x: number;
-  y: number;
+  at: Place;
+  /** 登记为点锚，可被引用为 'id.center' */
+  id?: string;
   r?: number;
   color?: Paint;
-  /** 展开为 cols×rows 的点阵：第 (i, j) 个点在 (x + i·dx, y + j·dy) */
+  /** 展开为 cols×rows 的点阵：第 (i, j) 个点在 (at.x + i·dx, at.y + j·dy) */
   grid?: { cols: number; rows: number; dx: number; dy: number };
 }
 
+/** 以 at 为对齐点的独立文字 */
 export interface TextSpec {
-  x: number;
-  y: number;
+  at: Place;
   text: string;
   color?: Paint;
   fontSize?: number;
   font?: Font;
   bold?: boolean;
   italic?: boolean;
+  id?: string;
 }
 
 export interface Defaults extends TextStyle {

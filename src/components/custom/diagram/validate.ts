@@ -5,28 +5,112 @@
 //   白名单声明为 Record<keyof T, 1>：接口增减字段时，编译器会强制同步这里。
 // ─────────────────────────────────────────────────────────────
 import type {
-  BoxPreset, BoxStyle, BraceSpec, CellSpec, Defaults, DiagramSpec, DotSpec,
-  EdgeSpec, NodeSpec, PathSpec, StripSpec, TextSpec, TextStyle,
+  BoxPreset,
+  BoxStyle,
+  BraceSpec,
+  CellSpec,
+  Defaults,
+  DiagramSpec,
+  DotSpec,
+  EdgeSpec,
+  NodeSpec,
+  PathSpec,
+  StripSpec,
+  TextSpec,
+  TextStyle,
 } from './types';
 
 type Keys<T> = Record<keyof T, 1>;
 
-const TEXT: Keys<TextStyle> = { bold: 1, italic: 1, textColor: 1, fontSize: 1, font: 1 };
-const BOX: Keys<BoxStyle> = { ...TEXT, kind: 1, shape: 1, rx: 1, fill: 1, stroke: 1, strokeWidth: 1 };
+const TEXT: Keys<TextStyle> = {
+  bold: 1,
+  italic: 1,
+  textColor: 1,
+  fontSize: 1,
+  font: 1,
+};
+const BOX: Keys<BoxStyle> = {
+  ...TEXT,
+  kind: 1,
+  shape: 1,
+  rx: 1,
+  fill: 1,
+  stroke: 1,
+  strokeWidth: 1,
+};
 const PRESET: Keys<BoxPreset> = { ...BOX, w: 1, h: 1 };
-const NODE: Keys<NodeSpec> = { ...BOX, id: 1, x: 1, y: 1, w: 1, h: 1, label: 1 };
-const STRIP: Keys<StripSpec> = { ...BOX, x: 1, y: 1, dir: 1, cross: 1, gap: 1, cells: 1 };
-const CELL: Keys<CellSpec> = { ...BOX, id: 1, size: 1, label: 1, divide: 1, parts: 1 };
-const EDGE: Keys<EdgeSpec> = { points: 1, color: 1, strokeWidth: 1, dash: 1, arrow: 1 };
+const NODE: Keys<NodeSpec> = {
+  ...BOX,
+  id: 1,
+  at: 1,
+  pivot: 1,
+  w: 1,
+  h: 1,
+  label: 1,
+};
+const STRIP: Keys<StripSpec> = {
+  ...BOX,
+  id: 1,
+  at: 1,
+  pivot: 1,
+  dir: 1,
+  cross: 1,
+  gap: 1,
+  cells: 1,
+};
+const CELL: Keys<CellSpec> = {
+  ...BOX,
+  id: 1,
+  size: 1,
+  label: 1,
+  divide: 1,
+  parts: 1,
+};
+const EDGE: Keys<EdgeSpec> = {
+  points: 1,
+  color: 1,
+  strokeWidth: 1,
+  dash: 1,
+  arrow: 1,
+};
 const PATH: Keys<PathSpec> = { d: 1, color: 1, strokeWidth: 1, dash: 1 };
-const BRACE: Keys<BraceSpec> = { ...TEXT, from: 1, to: 1, side: 1, color: 1, strokeWidth: 1, dash: 1, label: 1 };
-const DOT: Keys<DotSpec> = { x: 1, y: 1, r: 1, color: 1, grid: 1 };
+const BRACE: Keys<BraceSpec> = {
+  ...TEXT,
+  from: 1,
+  to: 1,
+  side: 1,
+  color: 1,
+  strokeWidth: 1,
+  dash: 1,
+  label: 1,
+};
+const DOT: Keys<DotSpec> = { at: 1, id: 1, r: 1, color: 1, grid: 1 };
 const GRID = { cols: 1, rows: 1, dx: 1, dy: 1 };
-const TEXTSPEC: Keys<TextSpec> = { x: 1, y: 1, text: 1, color: 1, fontSize: 1, font: 1, bold: 1, italic: 1};
+const TEXTSPEC: Keys<TextSpec> = {
+  at: 1,
+  id: 1,
+  text: 1,
+  color: 1,
+  fontSize: 1,
+  font: 1,
+  bold: 1,
+  italic: 1,
+};
 const DEFAULTS: Keys<Defaults> = { ...TEXT, lineColor: 1, braceColor: 1 };
 const TOP: Keys<DiagramSpec> = {
-  width: 1, height: 1, label: 1, bg: 1, debug: 1, defaults: 1, presets: 1,
-  boxes: 1, edges: 1, paths: 1, braces: 1, dots: 1, texts: 1,
+  width: 1,
+  height: 1,
+  label: 1,
+  bg: 1,
+  debug: 1,
+  defaults: 1,
+  presets: 1,
+  boxes: 1,
+  edges: 1,
+  paths: 1,
+  braces: 1,
+  dots: 1,
+  texts: 1,
 };
 
 /** 旧 API 字段 → 新写法 */
@@ -36,12 +120,20 @@ const LEGACY: Record<string, string> = {
   y1: 'edges 用 points；braces 用 from/to',
   x2: 'edges 用 points；braces 用 from/to',
   y2: 'edges 用 points；braces 用 from/to',
-  cx: 'dots 的 x', cy: 'dots 的 y',
+  cx: 'dots 的 at',
+  cy: 'dots 的 at',
   fontFamily: 'font（命名字体 mono/sans/serif/math 或 CSS font-family）',
   fontStyle: '已移除',
   ariaLabel: 'label',
-  lines: 'edges', polylines: 'edges', circles: 'dots', labels: 'texts',
-  registers: "boxes（kind: 'reg'）", ops: "boxes（kind: 'op'）", custom: 'boxes',
+  lines: 'edges',
+  polylines: 'edges',
+  circles: 'dots',
+  labels: 'texts',
+  registers: "boxes（kind: 'reg'）",
+  ops: "boxes（kind: 'op'）",
+  custom: 'boxes',
+  x: 'at（与 y 合写为 at: [x, y]；也支持锚点字符串）',
+  y: 'at（与 x 合写为 at: [x, y]；也支持锚点字符串）',
 };
 
 function distance(a: string, b: string): number {
@@ -58,8 +150,13 @@ function distance(a: string, b: string): number {
   return row[b.length];
 }
 
-function check(obj: unknown, allowed: object, where: string): asserts obj is Record<string, unknown> {
-  if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) throw new Error(`${where}: 应为对象`);
+function check(
+  obj: unknown,
+  allowed: object,
+  where: string,
+): asserts obj is Record<string, unknown> {
+  if (typeof obj !== 'object' || obj === null || Array.isArray(obj))
+    throw new Error(`${where}: 应为对象`);
   const names = Object.keys(allowed);
   for (const k of Object.keys(obj)) {
     if (names.includes(k)) continue;
@@ -85,7 +182,8 @@ export function checkSpec(spec: unknown, name: string): void {
   if (spec.defaults !== undefined) check(spec.defaults, DEFAULTS, at('defaults'));
   if (spec.presets !== undefined) {
     const p = spec.presets;
-    if (typeof p !== 'object' || p === null || Array.isArray(p)) throw new Error(at('presets: 应为对象'));
+    if (typeof p !== 'object' || p === null || Array.isArray(p))
+      throw new Error(at('presets: 应为对象'));
     for (const [k, v] of Object.entries(p)) check(v, PRESET, at(`presets.${k}`));
   }
   list(spec.boxes, at('boxes'), (b, w) => {

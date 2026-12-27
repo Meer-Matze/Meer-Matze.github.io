@@ -461,10 +461,10 @@ void combine4(vec_ptr v, data_t *dest){
 <Diagram width={520} height={550} caption="combine4 的内循环代码的图形化表示"
   boxes={[
     ...[['rax', '%rax'], ['rdx', '%rdx'], ['xmm', '%xmm0']].flatMap(([id, l], i) => [
-      { id, kind: 'reg', x: 76 + 120 * i, y: 52, label: l },
-      { id: id + '2', kind: 'reg', x: 76 + 120 * i, y: 504, label: l },
+      { id, kind: 'reg', at: [76 + 120 * i, 52], label: l },
+      { id: id + '2', kind: 'reg', at: [76 + 120 * i, 504], label: l },
     ]),
-    ...['load', 'mul', 'add', 'cmp', 'jne'].map((l, i) => ({ id: l, kind: 'op', x: 432, y: 132 + 74 * i, label: l })),
+    ...['load', 'mul', 'add', 'cmp', 'jne'].map((l, i) => ({ id: l, kind: 'op', at: [432, 132 + 74 * i], label: l })),
   ]}
   edges={[
     { points: ['rdx.bottom', [196, 132], 'load.left'], color: 'blue' },
@@ -479,9 +479,9 @@ void combine4(vec_ptr v, data_t *dest){
     { points: ['cmp.bottom', 'jne.top'], color: 'purple' },
   ]}
   dots={[
-    { x: 76, y: 360, r: 3, color: 'teal' },
-    { x: 196, y: 132, r: 3, color: 'blue' },
-    { x: 196, y: 348, r: 3, color: 'blue' },
+    { at: [76, 360], r: 3, color: 'teal' },
+    { at: [196, 132], r: 3, color: 'blue' },
+    { at: [196, 348], r: 3, color: 'blue' },
   ]}
 />
 
@@ -489,9 +489,9 @@ void combine4(vec_ptr v, data_t *dest){
 
 <Diagram width={520} height={800} caption="combine4 的内循环的 n 次迭代计算的数据流表示" defaults={{ lineColor: 'orange' }}
   boxes={[70, 250, 470, 650].flatMap((y, i) => [
-    { id: 'load' + i, kind: 'op', x: 290, y, label: 'load' },
-    { id: 'mul' + i, kind: 'op', x: 180, y: y + 70, label: 'mul' },
-    { id: 'add' + i, kind: 'op', x: 380, y: y + 70, label: 'add' },
+    { id: 'load' + i, kind: 'op', at: [290, y], label: 'load' },
+    { id: 'mul' + i, kind: 'op', at: [180, y + 70], label: 'mul' },
+    { id: 'add' + i, kind: 'op', at: [380, y + 70], label: 'add' },
   ])}
   edges={[
     { points: [[180, 0], 'mul0.top'], color: 'pink' },
@@ -513,12 +513,12 @@ void combine4(vec_ptr v, data_t *dest){
     ...[70, 250, 470, 650].map((y, i) => ({ points: [`load${i}.bottom`, [290, y + 70], `mul${i}.right`], color: 'blue' })),
   ]}
   dots={[
-    ...[70, 250, 470, 650].map((y) => ({ x: 380, y, r: 3 })),
-    { x: 380, y: 385, r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
-    { x: 180, y: 385, r: 3, color: 'pink', grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
+    ...[70, 250, 470, 650].map((y) => ({ at: [380, y], r: 3 })),
+    { at: [380, 385], r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
+    { at: [180, 385], r: 3, color: 'pink', grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
   ]}
   texts={[['date[0]', 64.4], ['date[1]', 244.4], ['date[n-1]', 464.4], ['date[n]', 644.4]]
-    .map(([t, y]) => ({ x: 100, y, text: t, color: 'teal', fontSize: 16 }))}
+    .map(([t, y]) => ({ at: [100, y], text: t, color: 'teal', fontSize: 16 }))}
 />
 
 我们可以清晰地看到，循环体内的操作形成了两条依赖链，分别是`mul`和`add`，而`mul`的延迟相较于`add`更长，因此成为了**关键路径**，决定了整个循环的最低运行时间。
@@ -593,11 +593,11 @@ void combine6(vec_ptr v, data_t *dest){
 
 <Diagram width={520} height={800} caption=" combine6 对一个长度为 n 的向量进行操作的数据流表示"
   boxes={[50, 300, 600].flatMap((y, i) => [
-    { kind: 'op', x: 190, y, label: 'load' },
-    { kind: 'op', x: 150, y: y + 70, label: 'mul' },
-    { kind: 'op', x: 320, y: y + 60, label: 'load' },
-    { kind: 'op', x: 280, y: y + 120, label: 'mul' },
-    { kind: 'op', x: 420, y: y + 160, label: 'add' },
+    { kind: 'op', at: [190, y], label: 'load' },
+    { kind: 'op', at: [150, y + 70], label: 'mul' },
+    { kind: 'op', at: [320, y + 60], label: 'load' },
+    { kind: 'op', at: [280, y + 120], label: 'mul' },
+    { kind: 'op', at: [420, y + 160], label: 'add' },
   ])}
   edges={[
     ...[[0, 102], [138, 352], [388, 500], [560, 652], [688, 800]].map(([a, b]) => ({ points: [[125, a], [125, b]], color: 'pink' })),
@@ -617,12 +617,12 @@ void combine6(vec_ptr v, data_t *dest){
     { points: [[420, 778], [420, 800]], color: 'orange' },
   ]}
   dots={[
-    ...[50, 110, 300, 360, 600, 660].map((y) => ({ x: 420, y, r: 3 })),
-    { x: 420, y: 515, r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
-    { x: 125, y: 515, r: 3, color: 'pink', grid: { cols: 2, rows: 3, dx: 130, dy: 15 } },
+    ...[50, 110, 300, 360, 600, 660].map((y) => ({ at: [420, y], r: 3 })),
+    { at: [420, 515], r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
+    { at: [125, 515], r: 3, color: 'pink', grid: { cols: 2, rows: 3, dx: 130, dy: 15 } },
   ]}
   texts={[['date[0]', 64.4], ['date[1]', 144.4], ['date[2]', 314.4], ['date[3]', 394.4], ['date[n-2]', 614.4], ['date[n-1]', 694.4]]
-    .map(([t, y]) => ({ x: 50, y, text: t, color: 'teal', fontSize: 16 }))}
+    .map(([t, y]) => ({ at: [50, y], text: t, color: 'teal', fontSize: 16 }))}
 />
 
 性能结果：

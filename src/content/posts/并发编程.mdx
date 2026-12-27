@@ -761,7 +761,7 @@ $H_i$、$T_i$ 只操作本地栈变量，$L_i$、$U_i$、$S_i$ 操作共享变�
 两个临界区交集形成的状态空间区域叫**不安全区**（unsafe region，不包括与它交界的边缘状态）。绕开不安全区的轨迹线是**安全轨迹线**（safe trajectory），接触不安全区的是**不安全轨迹线**（unsafe trajectory）。
 
 <Diagram width={650} height={460} caption="安全和不安全轨迹线"
-  boxes={[{ x: 335, y: 205, label: '不安全区', w: 210, h: 210, rx: 4, fontSize: 16, textColor: 'blue',
+  boxes={[{ at: [335, 205], label: '不安全区', w: 210, h: 210, rx: 4, fontSize: 16, textColor: 'blue',
     fill: { light: '#cce5ff', dark: '#1a3a5c' }, stroke: { light: '#6699cc', dark: '#4a7aa0' }, strokeWidth: 1.5 }]}
   edges={[
     { points: [[160, 15], [160, 380], [525, 380]], color: 'lime', arrow: 'none', strokeWidth: 2 },
@@ -770,18 +770,18 @@ $H_i$、$T_i$ 只操作本地栈变量，$L_i$、$U_i$、$S_i$ 操作共享变�
     { points: [[160, 380], [230, 380], [300, 380], [370, 380], [370, 310], [370, 240], [370, 170], [440, 170], [510, 170], [510, 100], [510, 30]],
       color: 'teal', strokeWidth: 3, arrow: 'each' },
   ]}
-  dots={[{ x: 160, y: 380, r: 2.8, color: 'orange', grid: { cols: 6, rows: 6, dx: 70, dy: -70 } }]}
+  dots={[{ at: [160, 380], r: 2.8, color: 'orange', grid: { cols: 6, rows: 6, dx: 70, dy: -70 } }]}
   braces={[
     { from: [230, 405], to: [440, 405], side: 'bottom', color: 'cyan', label: '写 cnt 的临界区', fontSize: 13 },
     { from: [120, 100], to: [120, 310], side: 'left', color: 'cyan', label: '写cnt的\n临界区', fontSize: 13 },
   ]}
   texts={[
-    { x: 160, y: 8.1, text: '线程2', fontSize: 14 },
-    { x: 555, y: 382.1, text: '线程1', fontSize: 14 },
-    { x: 240, y: 74.4, text: '安全轨迹线', fontSize: 16, color: 'teal' },
-    { x: 580, y: 114.4, text: '不安全轨迹线', fontSize: 16, color: 'teal' },
-    ...['H1', 'L1', 'U1', 'S1', 'T1'].map((t, i) => ({ x: 230 + 70 * i, y: 393.8, text: t, fontSize: 12 })),
-    ...['H2', 'L2', 'U2', 'S2', 'T2'].map((t, i) => ({ x: 142, y: 310.8 - 70 * i, text: t, fontSize: 12 })),
+    { at: [160, 8.1], text: '线程2', fontSize: 14 },
+    { at: [555, 382.1], text: '线程1', fontSize: 14 },
+    { at: [240, 74.4], text: '安全轨迹线', fontSize: 16, color: 'teal' },
+    { at: [580, 114.4], text: '不安全轨迹线', fontSize: 16, color: 'teal' },
+    ...['H1', 'L1', 'U1', 'S1', 'T1'].map((t, i) => ({ at: [230 + 70 * i, 393.8], text: t, fontSize: 12 })),
+    ...['H2', 'L2', 'U2', 'S2', 'T2'].map((t, i) => ({ at: [142, 310.8 - 70 * i], text: t, fontSize: 12 })),
   ]}
 />
 
@@ -832,27 +832,27 @@ $P$ 和 $V$ 操作创建了一组不可行状态，叫**禁止区**（forbidden 
 
 <Diagram width={560} height={420} caption="使用信号量来互斥"
   boxes={[
-    { x: 275, y: 215, w: 158, h: 158, rx: 2, strokeWidth: 1.8, stroke: { light: '#ff6666', dark: '#cc4a4a' } },
-    { x: 275, y: 215, w: 144, h: 144, rx: 4, fontSize: 16, textColor: 'blue', label: '不安全区',
+    { at: [275, 215], w: 158, h: 158, rx: 2, strokeWidth: 1.8, stroke: { light: '#ff6666', dark: '#cc4a4a' } },
+    { at: [275, 215], w: 144, h: 144, rx: 4, fontSize: 16, textColor: 'blue', label: '不安全区',
       fill: { light: '#cce5ff', dark: '#1a3a5c' }, stroke: { light: '#6699cc', dark: '#4a7aa0' }, strokeWidth: 1.5 },
-    { x: 40, y: 395, w: 60, h: 40, rx: 1, label: ' 初始\ns=1' },
+    { at: [40, 395], w: 60, h: 40, rx: 1, label: ' 初始\ns=1' },
   ]}
   edges={[{ points: [[100, 25], [100, 390], [470, 390]], color: 'lime', arrow: 'none', strokeWidth: 2 }]}
-  dots={[{ x: 100, y: 390, r: 2.8, color: 'orange', grid: { cols: 8, rows: 8, dx: 50, dy: -50 } }]}
+  dots={[{ at: [100, 390], r: 2.8, color: 'orange', grid: { cols: 8, rows: 8, dx: 50, dy: -50 } }]}
   texts={[
-    ...['H1', 'P(S)', 'L1', 'U1', 'S1', 'V(S)', 'T1'].map((t, i) => ({ x: 150 + 50 * i, y: 403.8, text: t, fontSize: 12 })),
-    ...['H2', 'P(S)', 'L2', 'U2', 'S2', 'V(S)', 'T2'].map((t, i) => ({ x: 83, y: 335.8 - 50 * i, text: t, fontSize: 12 })),
-    { x: 100, y: 12.1, text: '线程2', fontSize: 14 },
-    { x: 490, y: 390.1, text: '线程1', fontSize: 14 },
-    { x: 275, y: 115.4, text: '禁止区', fontSize: 16 },
+    ...['H1', 'P(S)', 'L1', 'U1', 'S1', 'V(S)', 'T1'].map((t, i) => ({ at: [150 + 50 * i, 403.8], text: t, fontSize: 12 })),
+    ...['H2', 'P(S)', 'L2', 'U2', 'S2', 'V(S)', 'T2'].map((t, i) => ({ at: [83, 335.8 - 50 * i], text: t, fontSize: 12 })),
+    { at: [100, 12.1], text: '线程2', fontSize: 14 },
+    { at: [490, 390.1], text: '线程1', fontSize: 14 },
+    { at: [275, 115.4], text: '禁止区', fontSize: 16 },
     ...[[31.85, '1 1 0 0 0 0 1 1'], [81.85, '1 1 0 0 0 0 1 1'], [331.85, '1 1 0 0 0 0 1 1'], [381.85, '1 1 0 0 0 0 1 1']]
-      .flatMap(([y, v]) => v.split(' ').map((t, i) => ({ x: 105 + 50 * i, y, text: t, fontSize: 9 }))),
+      .flatMap(([y, v]) => v.split(' ').map((t, i) => ({ at: [105 + 50 * i, y], text: t, fontSize: 9 }))),
     ...[181.85, 231.85, 281.85].flatMap((y) =>
       [[105, '0'], [155, '0'], [210, '-1'], [255, '-1'], [305, '-1'], [340, '-1'], [405, '0'], [455, '0']]
-        .map(([x, t]) => ({ x, y, text: t, fontSize: 9 }))),
+        .map(([x, t]) => ({ at: [x, y], text: t, fontSize: 9 }))),
     ...[[105, 131.85, '0'], [155, 131.85, '0'], [405, 131.85, '0'], [455, 131.85, '0'],
       [210, 146.85, '-1'], [255, 146.85, '-1'], [305, 146.85, '-1'], [340, 146.85, '-1']]
-      .map(([x, y, t]) => ({ x, y, text: t, fontSize: 9 })),
+      .map(([x, y, t]) => ({ at: [x, y], text: t, fontSize: 9 })),
   ]}
 />
 
@@ -1488,13 +1488,13 @@ void *thread(void *vargp)
 
 <Diagram width={600} height={480} caption="一个会死锁的程序的进度图"
   boxes={[
-    { x: 275, y: 165, w: 150, h: 150, rx: 2, fontSize: 14, label: 's的禁止区',
+    { at: [275, 165], w: 150, h: 150, rx: 2, fontSize: 14, label: 's的禁止区',
       fill: 'oklch(0.34 0.8 345 /.5)', stroke: { light: '#ff6666d5', dark: '#cc4a4ad5' }, strokeWidth: 1.8 },
-    { x: 375, y: 265, w: 150, h: 150, rx: 2, fontSize: 14, label: 't的禁止区',
+    { at: [375, 265], w: 150, h: 150, rx: 2, fontSize: 14, label: 't的禁止区',
       fill: 'oklch(0.34 0.8 345 /.5)', stroke: { light: '#ff6666d5', dark: '#cc4a4ad5' }, strokeWidth: 1.8 },
-    { x: 250, y: 290, w: 100, h: 100, rx: 2,
+    { at: [250, 290], w: 100, h: 100, rx: 2,
       fill: { light: '#6d40d7d6', dark: '#581b81d6' }, stroke: { light: '#ff6666d5', dark: '#cc4a4ad5' }, strokeWidth: 1.8 },
-    { x: 40, y: 430, w: 60, h: 60, rx: 1, label: ' 初始\ns=1\nt=1' },
+    { at: [40, 430], w: 60, h: 60, rx: 1, label: ' 初始\ns=1\nt=1' },
   ]}
   edges={[
     { points: [[100, 25], [100, 440], [520, 440]], color: 'lime', arrow: 'none', strokeWidth: 2 },
@@ -1508,19 +1508,19 @@ void *thread(void *vargp)
     ], color: 'teal', strokeWidth: 3, arrow: 'each' },
   ]}
   dots={[
-    { x: 100, y: 440, r: 2.8, color: 'orange', grid: { cols: 9, rows: 1, dx: 50, dy: 0 } },
-    { x: 100, y: 40, r: 2.8, color: 'orange', grid: { cols: 1, rows: 8, dx: 0, dy: 50 } },
+    { at: [100, 440], r: 2.8, color: 'orange', grid: { cols: 9, rows: 1, dx: 50, dy: 0 } },
+    { at: [100, 40], r: 2.8, color: 'orange', grid: { cols: 1, rows: 8, dx: 0, dy: 50 } },
   ]}
   texts={[
-    ...['P(s)', 'P(t)', 'V(s)', 'V(t)'].map((t, i) => ({ x: 200 + 100 * i, y: 453.8, text: t, fontSize: 12 })),
-    ...['. . .', '. . .', '. . .', '. . .'].map((t, i) => ({ x: 150 + 100 * i, y: 450.8, text: t, fontSize: 12 })),
-    ...[['P(t)', 335.8], ['P(s)', 235.8], ['V(t)', 135.8], ['V(s)', 35.8]].map(([t, y]) => ({ x: 83, y, text: t, fontSize: 12 })),
-    ...[385.8, 285.8, 185.8, 85.8].map((y) => ({ x: 83, y, text: '.\n.\n.', fontSize: 12 })),
-    { x: 540, y: 440.8, text: '线程1', fontSize: 12 },
-    { x: 100, y: 15.8, text: '线程2', fontSize: 12 },
-    { x: 250, y: 355.1, text: '死锁区', fontSize: 14 },
-    { x: 250, y: 275.1, text: '死锁状态', fontSize: 14 },
-    { x: 430, y: 34.6, text: '...', fontSize: 24, color: 'teal' },
+    ...['P(s)', 'P(t)', 'V(s)', 'V(t)'].map((t, i) => ({ at: [200 + 100 * i, 453.8], text: t, fontSize: 12 })),
+    ...['. . .', '. . .', '. . .', '. . .'].map((t, i) => ({ at: [150 + 100 * i, 450.8], text: t, fontSize: 12 })),
+    ...[['P(t)', 335.8], ['P(s)', 235.8], ['V(t)', 135.8], ['V(s)', 35.8]].map(([t, y]) => ({ at: [83, y], text: t, fontSize: 12 })),
+    ...[385.8, 285.8, 185.8, 85.8].map((y) => ({ at: [83, y], text: '.\n.\n.', fontSize: 12 })),
+    { at: [540, 440.8], text: '线程1', fontSize: 12 },
+    { at: [100, 15.8], text: '线程2', fontSize: 12 },
+    { at: [250, 355.1], text: '死锁区', fontSize: 14 },
+    { at: [250, 275.1], text: '死锁状态', fontSize: 14 },
+    { at: [430, 34.6], text: '...', fontSize: 24, color: 'teal' },
   ]}
 />
 

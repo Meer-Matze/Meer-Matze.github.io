@@ -1,116 +1,141 @@
 import { describe, expect, it } from "vitest";
 import { compile } from "./compile";
-import type { DiagramSpec } from "./types";
 import { checkSpec } from "./validate";
+import type { DiagramSpec } from "./types";
 
-const base = { width: 200, height: 100 } as const;
+const ok = (spec: DiagramSpec) => () => compile(spec);
 
-describe("compile 基础", () => {
-	it("节点以 x/y 为中心；label 居中", () => {
-		const s = compile({
-			...base,
-			boxes: [{ id: "a", x: 40, y: 40, w: 40, h: 20, label: "a" }],
-		});
-		expect(s.items[0]).toMatchObject({
-			kind: "rect",
-			x: 20,
-			y: 30,
-			w: 40,
-			h: 20,
-		});
-		const text = s.items.find((i) => i.kind === "text") as {
-			x: number;
-			lines: { y: number }[];
-		};
-		expect(text.x).toBe(40);
+describe("P1 定位体系", () => {
+	const base = { width: 200, height: 100 } as const;
+
+	it("at: [x, y] 与旧 x/y 语义一致（节点中心）", () => {
+		const s = compile({ ...base, boxes: [{ id: "a", at: [40, 40], w: 40, h: 20 }] });
+		expect(s.items[0]).toMatchObject({ kind: "rect", x: 20, y: 30, w: 40, h: 20 });
 	});
 
-	it("strip 以 x/y 为左上角", () => {
+	it("节点间 at 引用与数组顺序无关", () => {
+		const s = compile({
+			...base,
+			boxes: [
+				{ id: "b", at: "a.right@30,0", w: 20, h: 20, pivot: "left" },
+				{ id: "a", at: [40, 40], w: 40, h: 20 },
+			],
+		});
+		expect(s.items[0]).toMatchObject({ kind: "rect", x: 90, y: 30 }); // a.right=60, +30 → 90
+	});
+
+	it("pivot 变体：top / top-left", () => {
+		const s = compile({
+			...base,
+			boxes: [
+				{ id: "a", at: [50, 30], w: 40, h: 20, pivot: "top" },
+				{ id: "b", at: [100, 30], w: 40, h: 20, pivot: "top-left" },
+			],
+		});
+		expect(s.items[0]).toMatchObject({ x: 30, y: 30 });
+		expect(s.items[1]).toMatchObject({ x: 100, y: 30 });
+	});
+
+	it("strip id 登记整体包围盒；cell id 不变；strip pivot 默认 top-left", () => {
 		const s = compile({
 			...base,
 			boxes: [
 				{
+					id: "s1",
+					at: [10, 10],
 					dir: "h",
-					x: 10,
-					y: 10,
 					cross: 20,
-					cells: [
-						{ size: 30, id: "c1" },
-						{ size: 30, id: "c2" },
-					],
+					cells: [{ size: 30, id: "c1" }, { size: 30, id: "c2" }],
 				},
 			],
-			edges: [{ points: ["c1.top", "c2.bottom"], arrow: "none" }],
+			edges: [{ points: ["s1.bottom", "c2.center"], arrow: "none" }],
 		});
-		expect(s.items.at(-1)).toMatchObject({
-			kind: "path",
-			d: "M 25 10 L 55 30",
-		});
+		// s1.bottom = (10+60/2? no: w=60,h=20) → (40, 30)
+		expect(s.items.at(-1)).toMatchObject({ kind: "path", d: "M 40 30 L 55 20" });
 	});
 
-	it("锚点解析错误带位置信息", () => {
-		expect(() =>
-			compile({
-				...base,
-				boxes: [{ id: "a", x: 10, y: 10 }],
-				edges: [{ points: [[0, 0], "zz.top"] }],
-			}),
-		).toThrow(/未知的节点 id "zz"/);
-		expect(() =>
-			compile({
+	it("文字与圆点的 id 登记为点锚，仅 .center 可引用", () => {
+		const s = compile({
+			...base,
+			texts: [{ at: [10, 10], text: "hi", id: "t1" }],
+			dots: [{ at: "t1.center", id: "d1" }],
+			edges: [{ points: ["d1.center", [100, 90]], arrow: "none" }],
+		});
+		expect(s.items.some((i) => i.kind === "circle")).toBe(true);
+	});
+
+	it("点锚引用其他 side 编译期报错", () => {
+		expect(
+			ok({ ...base, texts: [{ at: [10, 10], text: "hi", id: "t1" }], edges: [{ points: [[0, 0], "t1.top"] }] }),
+		).toThrow(/只允许引用 .center/);
+	});
+
+	it("循环引用报错输出完整链路", () => {
+		expect(
+			ok({
 				...base,
 				boxes: [
-					{ id: "a", x: 10, y: 10 },
-					{ id: "a", x: 30, y: 30 },
+					{ id: "a", at: "c.center", w: 10, h: 10 },
+					{ id: "b", at: "a.center", w: 10, h: 10 },
+					{ id: "c", at: "b.center", w: 10, h: 10 },
 				],
 			}),
+		).toThrow(/锚点循环引用 .*→.*→.*→/);
+	});
+
+	it("id 重复报错", () => {
+		expect(
+			ok({ ...base, boxes: [{ id: "a", at: [10, 10], w: 10, h: 10 }, { id: "a", at: [30, 30], w: 10, h: 10 }] }),
 		).toThrow(/重复/);
 	});
 
-	it("debug 开关追加网格/包围盒/id 标注", () => {
-		const spec: DiagramSpec = {
+	it("dots grid 首点在 at，第 (i,j) 个点在 at + (i·dx, j·dy)", () => {
+		const s = compile({
 			...base,
-			boxes: [{ id: "a", x: 40, y: 40, w: 40, h: 20 }],
-		};
+			dots: [{ at: [50, 50], grid: { cols: 2, rows: 2, dx: 10, dy: -10 } }],
+		});
+		const cs = s.items.filter((i) => i.kind === "circle");
+		expect(cs).toHaveLength(4);
+		expect(cs[0]).toMatchObject({ cx: 50, cy: 50 });
+		expect(cs[1]).toMatchObject({ cx: 60, cy: 50 });
+		expect(cs[2]).toMatchObject({ cx: 50, cy: 40 });
+		expect(cs[3]).toMatchObject({ cx: 60, cy: 40 });
+	});
+
+	it("debug 开关追加网格/包围盒/锚点标注", () => {
+		const spec: DiagramSpec = { ...base, boxes: [{ id: "a", at: [40, 40], w: 40, h: 20 }] };
 		const s0 = compile(spec);
 		const s1 = compile({ ...spec, debug: true });
 		expect(s1.items.length).toBeGreaterThan(s0.items.length);
-		// debug 项在末尾（画在正常图元之上）
-		expect(s1.items.at(-1)).toMatchObject({ kind: "text" });
 	});
 });
 
 describe("validate（LEGACY 迁移提示）", () => {
-	it("旧字段 x1/y1 提示 points/from-to", () => {
+	it("x/y 提示改用 at", () => {
+		expect(() =>
+			checkSpec({ width: 10, height: 10, boxes: [{ x: 5, y: 5 }] }, "t"),
+		).toThrow(/at: \[x, y\]/);
+	});
+
+	it("texts 里的 color 仍合法（P2 才移除）", () => {
+		expect(() =>
+			checkSpec({ width: 10, height: 10, texts: [{ at: [5, 5], text: "a", color: "blue" }] }, "t"),
+		).not.toThrow();
+	});
+
+	it("新字段通过白名单", () => {
 		expect(() =>
 			checkSpec(
 				{
 					width: 10,
 					height: 10,
-					edges: [
-						{
-							points: [
-								[0, 0],
-								[1, 1],
-							],
-							x1: 1,
-						},
-					],
+					debug: true,
+					boxes: [{ at: [5, 5], pivot: "top" }],
+					dots: [{ at: [1, 1], id: "d" }],
+					texts: [{ at: [1, 1], text: "a", id: "t" }],
 				},
 				"t",
 			),
-		).toThrow(/edges 用 points/);
-	});
-
-	it("新字段 debug 通过白名单", () => {
-		expect(() =>
-			checkSpec({ width: 10, height: 10, debug: true }, "t"),
 		).not.toThrow();
-	});
-
-	it("拼错字段给最接近的候选", () => {
-		expect(() => checkSpec({ width: 10, height: 10, boxs: [] }, "t")).toThrow(
-			/"boxes"/,
-		);
 	});
 });

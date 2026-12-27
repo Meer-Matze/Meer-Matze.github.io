@@ -26,15 +26,15 @@ export const P = {
 };
 export const stages = ['取指\nF', '译码\nD', '执行\nE', '访存\nM', '写回\nW'];
 export const pipeStageBoxes = (x = 205, y = 210) => stages.map((label, i) => ({
-  id: `stage${i}`, x: x + i * 195, y, w: 102, h: 130, label,
+  id: `stage${i}`, at: [x + i * 195, y], w: 102, h: 130, label,
   stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .10)', fontSize: 19,
 }));
 export const pipeRegs = (x = 102, y = 210) => ['F', 'D', 'E', 'M', 'W'].map((label, i) => ({
-  id: `preg${label}`, kind: 'pipe', x: x + i * 195, y, label,
+  id: `preg${label}`, kind: 'pipe', at: [x + i * 195, y], label,
 }));
 export const gridCells = (rows, x0 = 220, y0 = 90, dx = 88, dy = 58) => rows.flatMap((row, r) =>
   row.map((label, c) => label ? ({
-    x: x0 + c * dx, y: y0 + r * dy, w: dx - 8, h: 42, rx: 3,
+    at: [x0 + c * dx, y0 + r * dy], w: dx - 8, h: 42, rx: 3,
     label: label.replace(/^bubble/, '').trim(),
     stroke: label.startsWith('bubble') ? 'rose' : 'teal',
     fill: label.startsWith('bubble') ? 'oklch(0.65 0.18 20 / .12)' : 'oklch(0.65 0.12 190 / .10)',
@@ -108,21 +108,21 @@ Y86-64 的指令大致分为以下几类：
 
 <Diagram width={900} height={240} caption="Y86-64 指令编码及 irmovq 示例" defaults={ {fontSize: 16} }
   boxes={[
-    { x: 45, y: 60, dir: 'h', cross: 58, stroke: 'teal', cells: [
+    { at: [45, 60], dir: 'h', cross: 58, stroke: 'teal', cells: [
       { size: 105, label: 'icode:ifun\n1 字节' },
       { size: 110, label: 'rA:rB\n可选 1 字节' },
       { size: 600, label: 'valC', divide: 8, parts: ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'] },
     ] },
-    { x: 45, y: 180, dir: 'h', cross: 58, stroke: 'orange', cells: [
+    { at: [45, 180], dir: 'h', cross: 58, stroke: 'orange', cells: [
       { size: 105, label: '30' },
       { size: 110, label: 'f0' },
       { size: 600, label: '', divide: 8, parts: ['34', '12', '00', '00', '00', '00', '00', '00'] },
     ] },
   ]}
   texts={[
-    { x: 45, y: 25, text: '通用格式' },
-    { x: 520, y: 45, text: 'valC：可选 8 字节，小端序'},
-    { x: 140, y: 150, text: 'irmovq $0x1234, %rax' },
+    { at: [45, 25], text: '通用格式' },
+    { at: [520, 45], text: 'valC：可选 8 字节，小端序'},
+    { at: [140, 150], text: 'irmovq $0x1234, %rax' },
   ]}
 />
 
@@ -358,10 +358,10 @@ endmodule
 
 <Diagram width={1120} height={300} caption="SEQ 的抽象阶段视图：每条指令在一个周期内完成全部计算" presets={P} defaults={D}
   boxes={[
-    ...['取指\n指令内存', '译码\n寄存器读', '执行\nALU · CC', '访存\n数据内存', '写回\n寄存器写', '更新 PC'].map((label, i) => ({ id: `s${i}`, x: 105 + i * 178, y: 125, w: 140, h: 78, label, kind: i === 5 ? 'state' : 'unit' })),
-    { id: 'pc', x: 105, y: 35, w: 110, h: 40, label: 'PC', kind: 'reg'},
-    { id: 'rf', x: 283, y: 245, w: 116, h: 56, label: '寄存器文件', kind: 'reg'},
-    { id: 'cc', x: 541, y: 210, w: 60, h: 30, label: 'CC', kind: 'reg'},
+    ...['取指\n指令内存', '译码\n寄存器读', '执行\nALU · CC', '访存\n数据内存', '写回\n寄存器写', '更新 PC'].map((label, i) => ({ id: `s${i}`, at: [105 + i * 178, 125], w: 140, h: 78, label, kind: i === 5 ? 'state' : 'unit' })),
+    { id: 'pc', at: [105, 35], w: 110, h: 40, label: 'PC', kind: 'reg'},
+    { id: 'rf', at: [283, 245], w: 116, h: 56, label: '寄存器文件', kind: 'reg'},
+    { id: 'cc', at: [541, 210], w: 60, h: 30, label: 'CC', kind: 'reg'},
   ]}
   edges={[
     ...Array.from({ length: 5 }, (_, i) => ({ points: [`s${i}.right`, `s${i + 1}.left`], color: 'teal', strokeWidth: 3 })),
@@ -373,7 +373,7 @@ endmodule
     { points: ['s2.bottom@40', 'cc.top@-10'], color: 'pink' , arrow: 'both', strokeWidth: 3},
   ]}
   texts={[
-    { x: 600, y: 280, text: '写回结果 valE / valM 反馈到寄存器文件，供后续指令译码读取', color: 'pink', fontSize: 15, font: 'mono'},
+    { at: [600, 280], text: '写回结果 valE / valM 反馈到寄存器文件，供后续指令译码读取', color: 'pink', fontSize: 15, font: 'mono'},
   ]}
 />
 
@@ -422,35 +422,35 @@ export const ctl = (points) => ({ points, strokeWidth: 2, dash: [2.5, 3.5], colo
 
   boxes={[
     // ── 新 PC 选择 ──
-    { id: 'pcsel', x: 388, y: 102.5, w: 481, h: 40, kind: 'ctl', label: '新 PC' },
-    { id: 'newpc', x: 418, y: 43.5, w: 74, h: 37, kind: 'net', font: 'serif', label: '新PC' },
+    { id: 'pcsel', at: [388, 102.5], w: 481, h: 40, kind: 'ctl', label: '新 PC' },
+    { id: 'newpc', at: [418, 43.5], w: 74, h: 37, kind: 'net', font: 'serif', label: '新PC' },
     // ── 状态 ──
-    { id: 'statSig', x: 190, y: 155.5, w: 52, h: 34, kind: 'net', label: 'Stat' },
-    { id: 'stat', x: 188, y: 212, w: 62, h: 42, kind: 'ctl', font: 'mono', fontSize: 17, bold: true, label: 'stat' },
+    { id: 'statSig', at: [190, 155.5], w: 52, h: 34, kind: 'net', label: 'Stat' },
+    { id: 'stat', at: [188, 212], w: 62, h: 42, kind: 'ctl', font: 'mono', fontSize: 17, bold: true, label: 'stat' },
     // ── 访存 ──
-    { id: 'memctl', x: 370, y: 311, w: 72, h: 51, kind: 'blk', label: '内存\n控制' },
-    { id: 'dmem', x: 511, y: 312, w: 108, h: 70, kind: 'hw', label: '数据\n内存' },
-    { id: 'valM', x: 525, y: 233, kind: 'net', label: 'valM' },
-    { id: 'addr', x: 477, y: 383, w: 56, h: 39, kind: 'blk', label: '地址' },
-    { id: 'data', x: 544, y: 383, w: 57, h: 39, kind: 'blk', label: '数据' },
+    { id: 'memctl', at: [370, 311], w: 72, h: 51, kind: 'blk', label: '内存\n控制' },
+    { id: 'dmem', at: [511, 312], w: 108, h: 70, kind: 'hw', label: '数据\n内存' },
+    { id: 'valM', at: [525, 233], kind: 'net', label: 'valM' },
+    { id: 'addr', at: [477, 383], w: 56, h: 39, kind: 'blk', label: '地址' },
+    { id: 'data', at: [544, 383], w: 57, h: 39, kind: 'blk', label: '数据' },
     // ── 执行 ──
-    { id: 'Cnd', x: 320, y: 459, kind: 'net', label: 'Cnd' },
-    { id: 'valE', x: 433, y: 459, kind: 'net', label: 'valE' },
-    { id: 'cc', x: 321, y: 521, w: 57, h: 41, kind: 'hw', label: 'CC' },
-    { id: 'alu', x: 436, y: 516, w: 132, h: 47, kind: 'hw', shape: trapezoid(28, 'top') },
-    { id: 'alufun', x: 615, y: 511, w: 67, h: 53, kind: 'blk', label: 'ALU\nfun.' },
-    { id: 'aluA', x: 388, y: 576, w: 67, h: 46, kind: 'blk', label: 'ALU\nA' },
-    { id: 'aluB', x: 482, y: 576, w: 67, h: 46, kind: 'blk', label: 'ALU\nB' },
+    { id: 'Cnd', at: [320, 459], kind: 'net', label: 'Cnd' },
+    { id: 'valE', at: [433, 459], kind: 'net', label: 'valE' },
+    { id: 'cc', at: [321, 521], w: 57, h: 41, kind: 'hw', label: 'CC' },
+    { id: 'alu', at: [436, 516], w: 132, h: 47, kind: 'hw', shape: trapezoid(28, 'top') },
+    { id: 'alufun', at: [615, 511], w: 67, h: 53, kind: 'blk', label: 'ALU\nfun.' },
+    { id: 'aluA', at: [388, 576], w: 67, h: 46, kind: 'blk', label: 'ALU\nA' },
+    { id: 'aluB', at: [482, 576], w: 67, h: 46, kind: 'blk', label: 'ALU\nB' },
     // ── 译码 / 写回 ──
-    ...['valA', 'valB', 'dstE', 'dstM', 'srcA', 'srcB'].map((id, i) => ({ id, x: 564 + i * 52, y: 666, kind: 'net', label: id })),
-    ...['dstE_box', 'dstM_box', 'srcA_box', 'srcB_box'].map((id, i) => ({ id, x: 668 + i * 52, y: 717, kind: 'reg', label: id.replace('_box', '') })),
-    { id: 'rf', x: 597, y: 776, w: 109, h: 68, kind: 'hw' },
+    ...['valA', 'valB', 'dstE', 'dstM', 'srcA', 'srcB'].map((id, i) => ({ id, at: [564 + i * 52, 666], kind: 'net', label: id })),
+    ...['dstE_box', 'dstM_box', 'srcA_box', 'srcB_box'].map((id, i) => ({ id, at: [668 + i * 52, 717], kind: 'reg', label: id.replace('_box', '') })),
+    { id: 'rf', at: [597, 776], w: 109, h: 68, kind: 'hw' },
     // ── 取指 ──
-    ...['icode', 'ifun', 'rA', 'rB', 'valC'].map((id, i) => ({ id, x: 233 + i * 55, y: 841, kind: 'net', fontSize: 15, label: id })),
-    { id: 'valP', x: 530, y: 841, kind: 'net', fontSize: 15, label: 'valP' },
-    { id: 'imem', x: 343, y: 904, w: 245, h: 50, kind: 'hw', label: '指令内存' },
-    { id: 'pcinc', x: 530, y: 904, w: 100, h: 50, kind: 'hw', label: 'PC\n增加' },
-    { id: 'pc', x: 347, y: 974, w: 83, h: 32, kind: 'blk', rx: 0, label: 'PC' },
+    ...['icode', 'ifun', 'rA', 'rB', 'valC'].map((id, i) => ({ id, at: [233 + i * 55, 841], kind: 'net', fontSize: 15, label: id })),
+    { id: 'valP', at: [530, 841], kind: 'net', fontSize: 15, label: 'valP' },
+    { id: 'imem', at: [343, 904], w: 245, h: 50, kind: 'hw', label: '指令内存' },
+    { id: 'pcinc', at: [530, 904], w: 100, h: 50, kind: 'hw', label: 'PC\n增加' },
+    { id: 'pc', at: [347, 974], w: 83, h: 32, kind: 'blk', rx: 0, label: 'PC' },
   ]}
 
   edges={[
@@ -514,34 +514,34 @@ export const ctl = (points) => ({ points, strokeWidth: 2, dash: [2.5, 3.5], colo
     ...[
       [524.5, 185], [470.5, 432.5], [563.5, 421.5],
       [563.5, 629], [377.5, 644.5], [528.5, 460.5], [347, 949.5],
-    ].map(([x, y]) => ({ x, y, r: 3.5, color: 'teal' })),
-    { x: 233, y: 270, r: 3, color: 'amber'},
-    { x: 321, y: 414, r: 3, color: 'indigo'},
+    ].map(([x, y]) => ({ at: [x, y], r: 3.5, color: 'teal' })),
+    { at: [233, 270], r: 3, color: 'amber'},
+    { at: [321, 414], r: 3, color: 'indigo'},
   ]}
 
   texts={[
     // 阶段名
-    { x: 59, y: 336, text: '访存' },
-    { x: 59, y: 519, text: '执行' },
-    { x: 59, y: 757, text: '译码' },
-    { x: 59, y: 898, text: '取指' },
-    { x: 90, y: 152, text: '程序计数器' },
-    { x: 77, y: 179, text: '(PC)更新' },
+    { at: [59, 336], text: '访存' },
+    { at: [59, 519], text: '执行' },
+    { at: [59, 757], text: '译码' },
+    { at: [59, 898], text: '取指' },
+    { at: [90, 152], text: '程序计数器' },
+    { at: [77, 179], text: '(PC)更新' },
     // 信号与端口名
-    { x: 404, y: 243, text: 'dmem_error', font: 'mono', fontSize: 19 },
-    { x: 101, y: 829, text: 'instr_valid', font: 'mono', fontSize: 19 },
-    { x: 106, y: 861, text: 'imem_error', font: 'mono', fontSize: 19 },
-    { x: 426, y: 286, text: '读' },
-    { x: 424, y: 336, text: '写' },
-    { x: 572, y: 265, text: '数据出口' },
-    { x: 758, y: 813, text: '写回' },
-    { x: 436, y: 521, text: 'ALU' },
+    { at: [404, 243], text: 'dmem_error', font: 'mono', fontSize: 19 },
+    { at: [101, 829], text: 'instr_valid', font: 'mono', fontSize: 19 },
+    { at: [106, 861], text: 'imem_error', font: 'mono', fontSize: 19 },
+    { at: [426, 286], text: '读' },
+    { at: [424, 336], text: '写' },
+    { at: [572, 265], text: '数据出口' },
+    { at: [758, 813], text: '写回' },
+    { at: [436, 521], text: 'ALU' },
     // 寄存器文件
-    { x: 597, y: 785, text: '寄存器\n文件' },
-    { x: 574, y: 752, text: 'A' },
-    { x: 618, y: 752, text: 'B' },
-    { x: 642, y: 755, text: 'M' },
-    { x: 642, y: 790, text: 'E' },
+    { at: [597, 785], text: '寄存器\n文件' },
+    { at: [574, 752], text: 'A' },
+    { at: [618, 752], text: 'B' },
+    { at: [642, 755], text: 'M' },
+    { at: [642, 790], text: 'E' },
   ]}
 />
 
@@ -581,8 +581,8 @@ SEQ 的硬件可以分为两类：
 
 <Diagram width={1000} height={350} caption="SEQ 的时钟与状态更新" defaults={D}
   boxes={[
-    { x: 325, y: 150, w: 290, h: 72, label: '周期 1：一条指令经过全部组合逻辑', stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .12)' },
-    { x: 615, y: 150, w: 290, h: 72, label: '周期 2：下一条指令', stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .12)' },
+    { at: [325, 150], w: 290, h: 72, label: '周期 1：一条指令经过全部组合逻辑', stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .12)' },
+    { at: [615, 150], w: 290, h: 72, label: '周期 2：下一条指令', stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .12)' },
   ]}
   edges={[
     { points: [[80, 275], [180, 275], [180, 245], [325, 245], [325, 275], [470, 275], [470, 245], [615, 245], [615, 275], [760, 275], [760, 245], [895, 245], [895, 275], [950, 275]], color: 'violet', arrow: 'none', strokeWidth: 2 },
@@ -590,10 +590,10 @@ SEQ 的硬件可以分为两类：
     { points: [[760, 225], [760, 186]], color: 'pink' },
   ]}
   texts={[
-    { x: 65, y: 260, text: 'clk', fontSize: 16 },
-    { x: 470, y: 310, text: '上升沿：提交指令 1 的状态更新', fontSize: 15 },
-    { x: 760, y: 310, text: '上升沿：提交指令 2', fontSize: 15 },
-    { x: 500, y: 45, text: '时钟周期必须覆盖最慢的组合路径与寄存器开销', fontSize: 18 },
+    { at: [65, 260], text: 'clk', fontSize: 16 },
+    { at: [470, 310], text: '上升沿：提交指令 1 的状态更新', fontSize: 15 },
+    { at: [760, 310], text: '上升沿：提交指令 2', fontSize: 15 },
+    { at: [500, 45], text: '时钟周期必须覆盖最慢的组合路径与寄存器开销', fontSize: 18 },
   ]}
 />
 
@@ -736,12 +736,12 @@ $$
 
 <Diagram width={1000} height={460} caption="非流水线与三级流水线的硬件组织" presets={P} defaults={D}
   boxes={[
-    { id: 'in0', x: 70, y: 120, label: '输入', kind: 'state', w: 90, h: 48 },
-    ...['A\n100 ps', 'B\n100 ps', 'C\n100 ps'].map((label, i) => ({ id: `u${i}`, x: 250 + i * 250, y: 120, label, kind: 'unit', w: 150, h: 68 })),
-    { id: 'r0', x: 900, y: 120, label: '寄存器\n20 ps', kind: 'pipe', w: 70, h: 78 },
-    { id: 'in1', x: 70, y: 350, label: '输入', kind: 'state', w: 90, h: 48 },
-    ...['A\n100 ps', 'B\n100 ps', 'C\n100 ps'].map((label, i) => ({ id: `p${i}`, x: 250 + i * 250, y: 350, label, kind: 'unit', w: 145, h: 68 })),
-    ...['R\n20 ps', 'R\n20 ps', 'R\n20 ps'].map((label, i) => ({ id: `pr${i}`, x: 375 + i * 250, y: 350, label, kind: 'pipe', w: 34, h: 95, fontSize: 12 })),
+    { id: 'in0', at: [70, 120], label: '输入', kind: 'state', w: 90, h: 48 },
+    ...['A\n100 ps', 'B\n100 ps', 'C\n100 ps'].map((label, i) => ({ id: `u${i}`, at: [250 + i * 250, 120], label, kind: 'unit', w: 150, h: 68 })),
+    { id: 'r0', at: [900, 120], label: '寄存器\n20 ps', kind: 'pipe', w: 70, h: 78 },
+    { id: 'in1', at: [70, 350], label: '输入', kind: 'state', w: 90, h: 48 },
+    ...['A\n100 ps', 'B\n100 ps', 'C\n100 ps'].map((label, i) => ({ id: `p${i}`, at: [250 + i * 250, 350], label, kind: 'unit', w: 145, h: 68 })),
+    ...['R\n20 ps', 'R\n20 ps', 'R\n20 ps'].map((label, i) => ({ id: `pr${i}`, at: [375 + i * 250, 350], label, kind: 'pipe', w: 34, h: 95, fontSize: 12 })),
   ]}
   edges={[
     { points: ['in0.right', 'u0.left'], color: 'teal', strokeWidth: 3 },
@@ -756,10 +756,10 @@ $$
     { points: ['pr2.right', [960, 350]], color: 'teal', strokeWidth: 3 },
   ]}
   texts={[
-    { x: 60, y: 35, text: '非流水线', fontSize: 18 },
-    { x: 500, y: 205, text: '周期 320 ps · 单任务延迟 320 ps · 吞吐量约 3.12 GIPS' },
-    { x: 64, y: 265, text: '三级流水线', fontSize: 18 },
-    { x: 500, y: 445, text: '周期 120 ps · 单任务延迟 360 ps · 吞吐量约 8.33 GIPS' },
+    { at: [60, 35], text: '非流水线', fontSize: 18 },
+    { at: [500, 205], text: '周期 320 ps · 单任务延迟 320 ps · 吞吐量约 3.12 GIPS' },
+    { at: [64, 265], text: '三级流水线', fontSize: 18 },
+    { at: [500, 445], text: '周期 120 ps · 单任务延迟 360 ps · 吞吐量约 8.33 GIPS' },
   ]}
 />
 
@@ -787,9 +787,9 @@ $$
     ['', '', '', 'A', 'B', 'C', ''],
   ], 150, 95, 100, 58)}
   texts={[
-    ...Array.from({ length: 7 }, (_, i) => ({ x: 150 + i * 100, y: 45, text: `周期 ${i + 1}`, fontSize: 18 })),
-    ...['任务 1', '任务 2', '任务 3', '任务 4'].map((t, i) => ({ x: 55, y: 95 + i * 58, text: t, fontSize: 18 })),
-    { x: 400, y: 320, text: '从周期 3 开始，每个周期完成一个任务', fontSize: 19, color: 'teal', bold: true},
+    ...Array.from({ length: 7 }, (_, i) => ({ at: [150 + i * 100, 45], text: `周期 ${i + 1}`, fontSize: 18 })),
+    ...['任务 1', '任务 2', '任务 3', '任务 4'].map((t, i) => ({ at: [55, 95 + i * 58], text: t, fontSize: 18 })),
+    { at: [400, 320], text: '从周期 3 开始，每个周期完成一个任务', fontSize: 19, color: 'teal', bold: true},
   ]}
 />
 
@@ -816,10 +816,10 @@ $$
 
 <Diagram width={870} height={445} caption="组合逻辑反馈与直接流水化：插入寄存器会改变任务间依赖" presets={P} defaults={D}
   boxes={[
-    { id: 'logic', x: 250, y: 105, label: '组合逻辑\n当前任务 Iₙ', kind: 'unit', w: 300, h: 90 },
-    { id: 'reg', x: 670, y: 105, label: '寄存器', kind: 'pipe', w: 90, h: 100 },
-    ...['A', 'B', 'C'].map((label, i) => ({ id: `p${i}`, x: 120 + i * 250, y: 335, label, kind: 'unit', w: 120, h: 76 })),
-    ...['R', 'R', 'R'].map((label, i) => ({ id: `pr${i}`, x: 245 + i * 250, y: 335, label, kind: 'pipe', w: 34, h: 100 })),
+    { id: 'logic', at: [250, 105], label: '组合逻辑\n当前任务 Iₙ', kind: 'unit', w: 300, h: 90 },
+    { id: 'reg', at: [670, 105], label: '寄存器', kind: 'pipe', w: 90, h: 100 },
+    ...['A', 'B', 'C'].map((label, i) => ({ id: `p${i}`, at: [120 + i * 250, 335], label, kind: 'unit', w: 120, h: 76 })),
+    ...['R', 'R', 'R'].map((label, i) => ({ id: `pr${i}`, at: [245 + i * 250, 335], label, kind: 'pipe', w: 34, h: 100 })),
   ]}
   edges={[
     { points: [[20, 105], 'logic.left'], color: 'teal', strokeWidth: 3 },
@@ -834,10 +834,10 @@ $$
     { points: ['pr2.bottom', 'pr2.bottom@0,38', 'p0.bottom@0,50', 'p0.bottom'], color: 'pink', strokeWidth: 3 },
   ]}
   texts={[
-    { x: 280, y: 35, text: 'a. 原系统：上一任务的结果供下一任务使用', fontSize: 17 },
-    { x: 510, y: 210, text: 'Iₙ 的结果 → 下一任务 Iₙ₊₁', color: 'pink', fontSize: 15 },
-    { x: 310, y: 260, text: 'b. 直接插入三级流水线：反馈晚到，原有依赖被改变', fontSize: 17 },
-    { x: 520, y: 435, text: 'I1 的结果直到 I4 才返回；I2、I3 已在反馈就绪前启动', color: 'pink', fontSize: 15 },
+    { at: [280, 35], text: 'a. 原系统：上一任务的结果供下一任务使用', fontSize: 17 },
+    { at: [510, 210], text: 'Iₙ 的结果 → 下一任务 Iₙ₊₁', color: 'pink', fontSize: 15 },
+    { at: [310, 260], text: 'b. 直接插入三级流水线：反馈晚到，原有依赖被改变', fontSize: 17 },
+    { at: [520, 435], text: 'I1 的结果直到 I4 才返回；I2、I3 已在反馈就绪前启动', color: 'pink', fontSize: 15 },
   ]}
 />
 
@@ -896,8 +896,7 @@ export const pipeRegData = [
   }}
   boxes={[
     ...pipeRegData.map(({ id, y, sizes, labels }) => ({
-      x: 33,
-      y,
+      at: [33, y],
       dir: "h",
       cross: 30,
       kind: "pipeReg",
@@ -910,29 +909,29 @@ export const pipeRegData = [
         fontSize: labels[index][2] ?? 15,
       })),
     })),
-    { id: "Stat", x: 98, y: 30, w: 40, h: 27, kind: "net", label: "Stat", fontSize: 12 },
-    { id: "StatW", x: 97, y: 80.5, w: 48, h: 33, kind: "ctl", label: "Stat", fontSize: 14 },
-    { id: "StatM", x: 99.5, y: 188, w: 39, h: 24, kind: "ctl", label: "stat", fontSize: 13 },
-    { id: "StatF", x: 97.5, y: 749, w: 41, h: 24, kind: "ctl", label: "stat", fontSize: 13 },
-    { id: "CC", x: 231, y: 404, w: 50, h: 40, kind: "hw", label: "CC", fontSize: 15 },
-    { id: "ALUA", x: 310, y: 457, w: 52, h: 40, kind: "blk", label: "ALU\nA", fontSize: 15 },
-    { id: "ALUB", x: 377, y: 457, w: 54, h: 40, kind: "blk", label: "ALU\nB", fontSize: 15 },
-    { id: "ALUfun", x: 477.5, y: 399, w: 51, h: 40, kind: "blk", label: "ALU\nfun." },
-    { id: "dstEbox", x: 533, y: 398, w: 44, h: 24, kind: "blk", label: "dstE" },
-    { id: "DMem", x: 404.5, y: 207.5, w: 89, h: 56, kind: "hw", label: "数据\n存储器", fontSize: 15 },
-    { id: "Memctrl", x: 270, y: 216, w: 54, h: 40, kind: "ctl", label: "Mem.\nControl", fontSize: 12 },
-    { id: "Addr", x: 378.5, y: 270, w: 45, h: 32, kind: "ctl", label: "地址" },
-    { id: "RFc1", x: 533, y: 583, w: 42, h: 24, kind: "blk", label: "dstE", fontSize: 14 },
-    { id: "RFc2", x: 578, y: 583, w: 42, h: 24, kind: "blk", label: "dstM", fontSize: 14 },
-    { id: "RFc3", x: 623, y: 583, w: 42, h: 24, kind: "blk", label: "srcA", fontSize: 14 },
-    { id: "RFc4", x: 668, y: 583, w: 42, h: 24, kind: "blk", label: "srcB", fontSize: 14 },
-    { id: "RFA", x: 445.5, y: 643, w: 99, h: 56, kind: "hw", label: "寄存器\n文件", fontSize: 15 },
-    { id: "SelA", x: 378, y: 587, w: 56, h: 40, kind: "ctl", label: "Select\nA", fontSize: 14 },
-    { id: "IMem", x: 230, y: 784.5, w: 192, h: 51, kind: "hw", label: "指令内存", fontSize: 16 },
-    { id: "PCinc", x: 448, y: 789.5, w: 82, h: 53, kind: "hw", label: "PC增加", fontSize: 15 },
-    { id: "PredPC", x: 550, y: 755, w: 82, h: 44, kind: "ctl", label: "Predict\nPC", fontSize: 17 },
-    { id: "SelPC", x: 228, y: 863.5, w: 72, h: 41, kind: "ctl", label: "Select\nPC", fontSize: 17 },
-    { id: "ALUshape", x: 343.5, y: 404.5, w: 104, h: 37, kind: "hw", shape: trapezoid(24, "top"), strokeWidth: 2.4 },
+    { id: "Stat", at: [98, 30], w: 40, h: 27, kind: "net", label: "Stat", fontSize: 12 },
+    { id: "StatW", at: [97, 80.5], w: 48, h: 33, kind: "ctl", label: "Stat", fontSize: 14 },
+    { id: "StatM", at: [99.5, 188], w: 39, h: 24, kind: "ctl", label: "stat", fontSize: 13 },
+    { id: "StatF", at: [97.5, 749], w: 41, h: 24, kind: "ctl", label: "stat", fontSize: 13 },
+    { id: "CC", at: [231, 404], w: 50, h: 40, kind: "hw", label: "CC", fontSize: 15 },
+    { id: "ALUA", at: [310, 457], w: 52, h: 40, kind: "blk", label: "ALU\nA", fontSize: 15 },
+    { id: "ALUB", at: [377, 457], w: 54, h: 40, kind: "blk", label: "ALU\nB", fontSize: 15 },
+    { id: "ALUfun", at: [477.5, 399], w: 51, h: 40, kind: "blk", label: "ALU\nfun." },
+    { id: "dstEbox", at: [533, 398], w: 44, h: 24, kind: "blk", label: "dstE" },
+    { id: "DMem", at: [404.5, 207.5], w: 89, h: 56, kind: "hw", label: "数据\n存储器", fontSize: 15 },
+    { id: "Memctrl", at: [270, 216], w: 54, h: 40, kind: "ctl", label: "Mem.\nControl", fontSize: 12 },
+    { id: "Addr", at: [378.5, 270], w: 45, h: 32, kind: "ctl", label: "地址" },
+    { id: "RFc1", at: [533, 583], w: 42, h: 24, kind: "blk", label: "dstE", fontSize: 14 },
+    { id: "RFc2", at: [578, 583], w: 42, h: 24, kind: "blk", label: "dstM", fontSize: 14 },
+    { id: "RFc3", at: [623, 583], w: 42, h: 24, kind: "blk", label: "srcA", fontSize: 14 },
+    { id: "RFc4", at: [668, 583], w: 42, h: 24, kind: "blk", label: "srcB", fontSize: 14 },
+    { id: "RFA", at: [445.5, 643], w: 99, h: 56, kind: "hw", label: "寄存器\n文件", fontSize: 15 },
+    { id: "SelA", at: [378, 587], w: 56, h: 40, kind: "ctl", label: "Select\nA", fontSize: 14 },
+    { id: "IMem", at: [230, 784.5], w: 192, h: 51, kind: "hw", label: "指令内存", fontSize: 16 },
+    { id: "PCinc", at: [448, 789.5], w: 82, h: 53, kind: "hw", label: "PC增加", fontSize: 15 },
+    { id: "PredPC", at: [550, 755], w: 82, h: 44, kind: "ctl", label: "Predict\nPC", fontSize: 17 },
+    { id: "SelPC", at: [228, 863.5], w: 72, h: 41, kind: "ctl", label: "Select\nPC", fontSize: 17 },
+    { id: "ALUshape", at: [343.5, 404.5], w: 104, h: 37, kind: "hw", shape: trapezoid(24, "top"), strokeWidth: 2.4 },
   ]}
   edges={[
     // Stat
@@ -1016,46 +1015,46 @@ export const pipeRegData = [
 
   ]}
   dots={[
-    { x: 425, y: 308, r: 3.5, color: "teal" },
-    { x: 448, y: 755, r: 3.5, color: "teal" },
-    { x: 313, y: 740, r: 3.5, color: "teal" },
-    { x: 232, y: 834, r: 3.5, color: "teal" },
-    { x: 381.5, y: 508, r: 3.5, color: "teal" },
-    { x: 343.5, y: 308, r: 3.5, color: "teal" },
-    { x:724.5, y: 631, r: 3.5, color: "teal" },
-    { x: 231, y: 372, r: 3, color: "indigo" },
-    { x: 142, y: 749, r: 3, color: "amber" },
+    { at: [425, 308], r: 3.5, color: "teal" },
+    { at: [448, 755], r: 3.5, color: "teal" },
+    { at: [313, 740], r: 3.5, color: "teal" },
+    { at: [232, 834], r: 3.5, color: "teal" },
+    { at: [381.5, 508], r: 3.5, color: "teal" },
+    { at: [343.5, 308], r: 3.5, color: "teal" },
+    { at: [724.5, 631], r: 3.5, color: "teal" },
+    { at: [231, 372], r: 3, color: "indigo" },
+    { at: [142, 749], r: 3, color: "amber" },
   ]}
   texts={[
-    ...["写回", "访存", "执行", "译码", "取指"].map((text, i) => ({ x: 40, y: 56 + i * 192, text, fontSize: 16 })),
-    { x: 70, y: 114, text: "W_stat" },
-    { x: 62, y: 166, text: "m_stat" },
-    { x: 228, y: 179, text: "dmem_error" },
-    { x: 460, y: 168, text: "数据出口", fontSize: 14 },
-    { x: 322, y: 198, text: "读", fontSize: 15 },
-    { x: 322, y: 239, text: "写", fontSize: 15 },
-    { x: 460, y: 253, text: "数据入口", fontSize: 14 },
-    { x: 70, y: 290, text: "M_stat" },
-    { x: 176, y: 297, text: "M_Cnd" },
-    { x: 632, y: 297, text: "M_valA" },
-    { x: 205, y: 369, text: "e_Cnd" },
-    { x: 70, y: 503, text: "E_stat" },
-    { x: 645, y: 561, text: "d_srcA" },
-    { x: 691, y: 561, text: "d_srcB" },
-    { x: 436, y: 576, text: "d_rvalA" },
-    { x: 631, y: 620, text: "W_valM" },
-    { x: 631, y: 650, text: "W_valE"},
-    { x: 430, y: 621, text: "A", fontSize: 12 },
-    { x: 470, y: 621, text: "B", fontSize: 12 },
-    { x: 486, y: 630, text: "M", fontSize: 12 },
-    { x: 486, y: 661, text: "E", fontSize: 12 },
-    { x: 70, y: 677, text: "D_stat" },
-    { x: 58, y: 737, text: "f_stat" },
-    { x: 62, y: 775, text: "imem_error\n  instr_valid", fontSize: 11 },
-    { x: 188, y: 832, text: "f_pc" },
-    { x: 345, y: 404, text: "ALU", fontSize: 15 },
-    { x: 630, y: 845, text: "M_valA" },
-    { x: 630, y: 881, text: "W_valM" },
+    ...["写回", "访存", "执行", "译码", "取指"].map((text, i) => ({ at: [40, 56 + i * 192], text, fontSize: 16 })),
+    { at: [70, 114], text: "W_stat" },
+    { at: [62, 166], text: "m_stat" },
+    { at: [228, 179], text: "dmem_error" },
+    { at: [460, 168], text: "数据出口", fontSize: 14 },
+    { at: [322, 198], text: "读", fontSize: 15 },
+    { at: [322, 239], text: "写", fontSize: 15 },
+    { at: [460, 253], text: "数据入口", fontSize: 14 },
+    { at: [70, 290], text: "M_stat" },
+    { at: [176, 297], text: "M_Cnd" },
+    { at: [632, 297], text: "M_valA" },
+    { at: [205, 369], text: "e_Cnd" },
+    { at: [70, 503], text: "E_stat" },
+    { at: [645, 561], text: "d_srcA" },
+    { at: [691, 561], text: "d_srcB" },
+    { at: [436, 576], text: "d_rvalA" },
+    { at: [631, 620], text: "W_valM" },
+    { at: [631, 650], text: "W_valE"},
+    { at: [430, 621], text: "A", fontSize: 12 },
+    { at: [470, 621], text: "B", fontSize: 12 },
+    { at: [486, 630], text: "M", fontSize: 12 },
+    { at: [486, 661], text: "E", fontSize: 12 },
+    { at: [70, 677], text: "D_stat" },
+    { at: [58, 737], text: "f_stat" },
+    { at: [62, 775], text: "imem_error\n  instr_valid", fontSize: 11 },
+    { at: [188, 832], text: "f_pc" },
+    { at: [345, 404], text: "ALU", fontSize: 15 },
+    { at: [630, 845], text: "M_valA" },
+    { at: [630, 881], text: "W_valM" },
   ]}
 />
 
@@ -1185,8 +1184,8 @@ addq   %rbx, %rax          # 紧接着使用 %rax
     ['', '', 'F', 'F（暂停）', 'D', 'E', 'M'],
   ], 180, 75, 92, 68)}
   texts={[
-    ...Array.from({ length: 7 }, (_, i) => ({ x: 180 + i * 92, y: 25, text: `${i + 1}`, fontSize: 15 })),
-    ...["mrmovq", "bubble", "addq", "halt"].map((t, i) => ({ x: 60, y: 75 + i * 68, text: t })),
+    ...Array.from({ length: 7 }, (_, i) => ({ at: [180 + i * 92, 25], text: `${i + 1}`, fontSize: 15 })),
+    ...["mrmovq", "bubble", "addq", "halt"].map((t, i) => ({ at: [60, 75 + i * 68], text: t })),
   ]}
 />
 
@@ -1212,8 +1211,8 @@ assign load_use =
     ['', '', '', '', 'F', 'D', 'E', 'M', 'W'],
   ], 170, 90, 88, 62)}
   texts={[
-    ...Array.from({ length: 9 }, (_, i) => ({ x: 170 + i * 88, y: 40, text: `${i + 1}`, fontSize: 14 })),
-    ...['ret', 'bubble 1', 'bubble 2', 'bubble 3', '返回处指令'].map((t, i) => ({ x: 60, y: 90 + i * 62, text: t, fontSize: 15 })),
+    ...Array.from({ length: 9 }, (_, i) => ({ at: [170 + i * 88, 40], text: `${i + 1}`, fontSize: 14 })),
+    ...['ret', 'bubble 1', 'bubble 2', 'bubble 3', '返回处指令'].map((t, i) => ({ at: [60, 90 + i * 62], text: t, fontSize: 15 })),
   ]}
 />
 
@@ -1240,8 +1239,8 @@ PIPE 预测 `jXX` 总是跳转。如果 E 阶段发现条件不成立，目标�
     ['', '', '', 'F', 'D', 'E', 'M', 'W'],
   ], 190, 90, 92, 62)}
   texts={[
-    ...Array.from({ length: 8 }, (_, i) => ({ x: 190 + i * 92, y: 38, text: `${i + 1}`, fontSize: 14 })),
-    ...['jXX（实际不跳）', '错误目标 1','bubble', '错误目标 2', 'bubble', 'valP 处的指令'].map((t, i) => ({ x: 75, y: 90 + i * 62, text: t, fontSize: 15 })),
+    ...Array.from({ length: 8 }, (_, i) => ({ at: [190 + i * 92, 38], text: `${i + 1}`, fontSize: 14 })),
+    ...['jXX（实际不跳）', '错误目标 1','bubble', '错误目标 2', 'bubble', 'valP 处的指令'].map((t, i) => ({ at: [75, 90 + i * 62], text: t, fontSize: 15 })),
   ]}
 />
 

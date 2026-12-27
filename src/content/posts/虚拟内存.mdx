@@ -248,14 +248,14 @@ CPU 中的**页表基址寄存器**（Page Table Base Register，PTBR）指向�
 
 <Diagram width={760} height={560} caption="使用页表的地址翻译" defaults={{ fontSize: 18 }}
   boxes={[
-    { id: 'pt', x: 80, y: 60, w: 120, h: 76, rx: 8, label: 'PTBR', strokeWidth: 2,
+    { id: 'pt', at: [80, 60], w: 120, h: 76, rx: 8, label: 'PTBR', strokeWidth: 2,
       fill: { light: 'oklch(0.92 0.05 var(--hue))', dark: 'oklch(0.18 0.06 var(--hue))' },
       stroke: { light: 'oklch(0.55 0.18 var(--hue))', dark: 'oklch(0.65 0.15 var(--hue))' } },
-    { x: 255, y: 40, dir: 'h', cross: 40, stroke: 'indigo', strokeWidth: 1.5,
+    { at: [255, 40], dir: 'h', cross: 40, stroke: 'indigo', strokeWidth: 1.5,
       cells: [{ size: 250, label: 'VPN', id: 'vpn' }, { size: 200, label: 'VPO', id: 'vpo' }] },
-    { x: 255, y: 480, dir: 'h', cross: 40, stroke: 'indigo', strokeWidth: 1.5,
+    { at: [255, 480], dir: 'h', cross: 40, stroke: 'indigo', strokeWidth: 1.5,
       cells: [{ size: 250, label: 'PPN', id: 'ppn' }, { size: 200, label: 'PPO', id: 'ppo' }] },
-    { x: 200, y: 160, dir: 'v', cross: 360, rx: 1, stroke: 'amber',
+    { at: [200, 160], dir: 'v', cross: 360, rx: 1, stroke: 'amber',
       cells: [{ size: 40, id: 'r0' }, { size: 40, id: 'r1' }, { size: 40, id: 'r2' }, { size: 40, id: 'r3' }] },
   ]}
   edges={[
@@ -265,15 +265,15 @@ CPU 中的**页表基址寄存器**（Page Table Base Register，PTBR）指向�
     { points: [[420, 220], 'ppn.top@40'], color: 'lime' },
     { points: ['vpo.bottom@15', 'ppo.top@15'], color: 'lime' },
   ]}
-  dots={[{ x: 420, y: 220, r: 4, color: 'lime' }]}
+  dots={[{ at: [420, 220], r: 4, color: 'lime' }]}
   texts={[
-    { x: 240, y: 148.7, text: 'Valid Bit' },
-    { x: 420, y: 148.7, text: 'PPN' },
-    { x: 240, y: 98.7, text: 'as index in VP' },
-    { x: 580, y: 232.3, text: 'VP', fontSize: 22 },
+    { at: [240, 148.7], text: 'Valid Bit' },
+    { at: [420, 148.7], text: 'PPN' },
+    { at: [240, 98.7], text: 'as index in VP' },
+    { at: [580, 232.3], text: 'VP', fontSize: 22 },
     ...[[260, 'n-1'], [490, 'p'], [525, 'p-1'], [705, '0']].flatMap(([x, t]) => [
-      { x, y: 28.7, text: t, font: 'math' },
-      { x, y: 468.7, text: t, font: 'math' },
+      { at: [x, 28.7], text: t, font: 'math' },
+      { at: [x, 468.7], text: t, font: 'math' },
     ]),
   ]}
 />
@@ -332,16 +332,16 @@ TLB 是一个小的、虚拟寻址的缓存，每行保存一个由单个 PTE �
 
 <Diagram width={780} height={460} caption="使用 k 级页表的地址翻译" defaults={{ fontSize: 18 }}
   boxes={[
-    { x: 20, y: 35, dir: 'h', cross: 50, stroke: 'indigo', strokeWidth: 1.5,
+    { at: [20, 35], dir: 'h', cross: 50, stroke: 'indigo', strokeWidth: 1.5,
       cells: [{ size: 160, label: 'VPN 1' }, { size: 160, label: 'VPN 2' }, { size: 160, label: '...' }, { size: 160, label: 'VPN k' }] },
-    { x: 700, y: 60, w: 120, h: 50, rx: 0, label: 'VPO', id: 'vpo', stroke: 'indigo', strokeWidth: 1.5 },
-    { x: 200, y: 375, dir: 'h', cross: 50, stroke: 'indigo', strokeWidth: 1.5,
+    { at: [700, 60], w: 120, h: 50, rx: 0, label: 'VPO', id: 'vpo', stroke: 'indigo', strokeWidth: 1.5 },
+    { at: [200, 375], dir: 'h', cross: 50, stroke: 'indigo', strokeWidth: 1.5,
       cells: [{ size: 440, label: 'PPN', id: 'ppn' }, { size: 120, label: 'PPO', id: 'ppo' }] },
-    { x: 80, y: 165, dir: 'v', cross: 80, rx: 1, stroke: 'amber',
+    { at: [80, 165], dir: 'v', cross: 80, rx: 1, stroke: 'amber',
       cells: [{ size: 80 }, { size: 30, id: 'pt1', fill: 'oklch(0.66 0.8 200 / .25)' }, { size: 40 }] },
-    { x: 240, y: 165, dir: 'v', cross: 80, rx: 1, stroke: 'amber',
+    { at: [240, 165], dir: 'v', cross: 80, rx: 1, stroke: 'amber',
       cells: [{ size: 20 }, { size: 30, id: 'pt2', fill: 'oklch(0.66 0.8 200 / .25)' }, { size: 100 }] },
-    { x: 540, y: 165, dir: 'v', cross: 80, rx: 1, stroke: 'amber',
+    { at: [540, 165], dir: 'v', cross: 80, rx: 1, stroke: 'amber',
       cells: [{ size: 100 }, { size: 30, id: 'pt3', label: 'PPN', fontSize: 16, fill: 'oklch(0.66 0.8 200 / .25)' }, { size: 20 }] },
   ]}
   edges={[
@@ -354,8 +354,8 @@ TLB 是一个小的、虚拟寻址的缓存，每行保存一个由单个 PTE �
     { points: ['pt3.right', [650, 280], [650, 350], [420, 350], 'ppn.top'], color: 'lime' },
     { points: ['vpo.bottom', 'ppo.top'], color: 'lime' },
   ]}
-  dots={[{ x: 420, y: 165, r: 2, color: 'rose', grid: { cols: 3, rows: 1, dx: 20, dy: 0 } }]}
-  texts={[['1st PT', 120], ['2nd PT', 280], ['k-th PT', 580]].map(([t, x]) => ({ x, y: 153.7, text: t }))}
+  dots={[{ at: [420, 165], r: 2, color: 'rose', grid: { cols: 3, rows: 1, dx: 20, dy: 0 } }]}
+  texts={[['1st PT', 120], ['2nd PT', 280], ['k-th PT', 580]].map(([t, x]) => ({ at: [x, 153.7], text: t }))}
 />
 
 ## 9.7 案例研究：Intel Core i7 / Linux 内存系统
@@ -384,7 +384,7 @@ MMU 翻译每个虚拟地址时还会更新两个内核缺页处理程序会用�
 Linux 为每个进程维护一个单独的虚拟地址空间，包括代码、数据、堆、共享库以及栈段，内核虚拟内存位于用户栈之上。内核虚拟内存包含内核中的代码和数据结构，部分区域被映射到所有进程共享的物理页面（如内核代码和全局数据结构）。Linux 还把一组连续的虚拟页面（大小等于系统 DRAM 总量）映射到相应的一组连续物理页面，为内核提供便利的方式来访问物理内存中任何特定位置——例如访问页表，或对映射到特定物理内存位置的设备执行内存映射 I/O。
 
 <Diagram width={800} height={680} caption="一个 Linux 进程的虚拟内存" defaults={{ font: 'serif', fontSize: 18, braceColor: 'orange' }}
-  boxes={[{ x: 210, y: 10, dir: 'v', cross: 380, stroke: 'violet', cells: [
+  boxes={[{ at: [210, 10], dir: 'v', cross: 380, stroke: 'violet', cells: [
     { size: 100, rx: 1, label: '与进程相关的数据结构<br>（例如，页表、task和mm结构，内核栈）' },
     { size: 60, label: '物理内存' },
     { size: 60, label: '内核代码和数据' },
@@ -413,10 +413,10 @@ Linux 为每个进程维护一个单独的虚拟地址空间，包括代码、�
     { from: [600, 232], to: [600, 658], label: '进程虚拟内存' },
   ]}
   texts={[
-    { x: 155, y: 258.7, text: '%rsp' },
-    { x: 160, y: 468.7, text: 'brk' },
-    { x: 120, y: 618.7, text: '0x40000000' },
-    { x: 195, y: 658.7, text: '0' },
+    { at: [155, 258.7], text: '%rsp' },
+    { at: [160, 468.7], text: 'brk' },
+    { at: [120, 618.7], text: '0x40000000' },
+    { at: [195, 658.7], text: '0' },
   ]}
 />
 
@@ -516,9 +516,9 @@ void *mmap(void *start, size_t length, int prot, int flags, int fd, off_t offset
 
 <Diagram width={680} height={400} caption="mmap 参数的可视化解释" defaults={{ font: 'serif', fontSize: 18, braceColor: 'orange' }}
   boxes={[
-    { x: 220, y: 60, dir: 'v', cross: 60, rx: 1, stroke: 'violet',
+    { at: [220, 60], dir: 'v', cross: 60, rx: 1, stroke: 'violet',
       cells: [{ size: 80 }, { size: 120, fill: 'oklch(0.50 0.9 200 / .50)' }, { size: 80 }] },
-    { x: 420, y: 20, dir: 'v', cross: 60, rx: 1, stroke: 'violet',
+    { at: [420, 20], dir: 'v', cross: 60, rx: 1, stroke: 'violet',
       cells: [{ size: 70 }, { size: 120, fill: 'oklch(0.50 0.9 200 / .50)' }, { size: 130 }] },
   ]}
   edges={[
@@ -532,10 +532,10 @@ void *mmap(void *start, size_t length, int prot, int flags, int fd, off_t offset
     { from: [485, 100], to: [485, 200], side: 'right', label: 'length（字节）' },
   ]}
   texts={[
-    { x: 250, y: 363.7, text: '文件描述符fd<br>指定的磁盘文件' },
-    { x: 450, y: 353.7, text: '进程虚拟内存' },
-    { x: 142, y: 258.7, text: 'offset' },
-    { x: 549, y: 230.7, text: 'start<br>或由内核<br>选定地址' },
+    { at: [250, 363.7], text: '文件描述符fd<br>指定的磁盘文件' },
+    { at: [450, 353.7], text: '进程虚拟内存' },
+    { at: [142, 258.7], text: 'offset' },
+    { at: [549, 230.7], text: 'start<br>或由内核<br>选定地址' },
   ]}
 />
 

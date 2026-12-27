@@ -14,8 +14,8 @@ import Diagram from "../components/diagram/Diagram.astro";
   caption="图 1"
   defaults={{ font: "serif", fontSize: 16 }}
   boxes={[
-    { id: "a", kind: "reg", x: 80, y: 60, label: "rA" },
-    { id: "add", kind: "op", x: 260, y: 60, label: "+" },
+    { id: "a", kind: "reg", at: [80, 60], label: "rA" },
+    { id: "add", kind: "op", at: "a.right@100,0", pivot: "left", label: "+" },
   ]}
   edges={[{ points: ["a.right", "add.left"], color: "blue" }]}
   braces={[{ from: [40, 110], to: [300, 110], label: "一个周期" }]}
@@ -32,6 +32,7 @@ import Diagram from "../components/diagram/Diagram.astro";
 | `label`                                         | string    | `'示意图'` | 无障碍标签（`aria-label`）                           |
 | `caption`                                       | string    | 无         | 图注（`<figcaption>`）                               |
 | `bg`                                            | Paint     | 跟随主题   | 背景色                                               |
+| `debug`                                         | boolean   | `false`    | 叠加坐标网格（20px）、包围盒、锚点 id（调试用）      |
 | `defaults`                                      | 见第 7 节 | —          | 整图默认字体/字号/颜色                               |
 | `presets`                                       | 见第 6 节 | —          | 本图自定义盒子预设                                   |
 | `boxes` `edges` `paths` `braces` `dots` `texts` | 数组      | `[]`       | 图元，见第 3–5 节                                    |
@@ -45,11 +46,12 @@ import Diagram from "../components/diagram/Diagram.astro";
 
 ### 3.1 单个盒子
 
-坐标 `(x, y)` 是**中心**。
+`at` 是锚定位置；`pivot`（默认 `'center'`）指定盒子的哪个点落在 `at` 上。`at` 可为 `[x, y]`（绝对坐标）或锚点字符串（可引用其他盒子，声明顺序无关）。
 
 | 字段                                          | 默认            | 说明                                                                           |
 | --------------------------------------------- | --------------- | ------------------------------------------------------------------------------ |
-| `x`, `y`                                      | 必填            | 中心坐标                                                                       |
+| `at`                                          | 必填            | `[x, y]` 或锚点字符串；配合 `pivot` 定位                                       |
+| `pivot`                                       | `'center'`      | 盒子的哪个点落在 `at` 上，见下                                                 |
 | `id`                                          | 无              | 登记后可被锚点引用，须匹配 `[A-Za-z_][\w-]*`                                   |
 | `w`, `h`                                      | 预设值          | 尺寸                                                                           |
 | `label`                                       | 无              | 文字，`\n` 或 `<br>` 换行，空行保留                                            |
@@ -58,13 +60,19 @@ import Diagram from "../components/diagram/Diagram.astro";
 | `rx` `fill` `stroke` `strokeWidth`            | 预设值          | 圆角、填充、描边、描边宽                                                       |
 | `textColor` `fontSize` `font` `bold` `italic` | 来自 `defaults` | 文字样式                                                                       |
 
+`pivot` 取值：`'center'`（默认）`'top'` `'bottom'` `'left'` `'right'` `'top-left'`。
+例：`{ at: 'pc.bottom', pivot: 'top', ... }` 把盒子顶边中点钉在 `pc` 的下边上；
+`{ at: 'a.right@30,0', pivot: 'left', ... }` 把盒子左边钉在 `a` 右侧 30px 处。
+
 ### 3.2 strip（连续单元格）
 
-内存布局、表格、缓存行。`(x, y)` 是**左上角**。
+内存布局、表格、缓存行。`at` 默认对齐**左上角**（`pivot` 默认 `'top-left'`）；`id` 可选，登记整体包围盒。
 
 | 字段         | 默认  | 说明                                                                                                                    |
 | ------------ | ----- | ----------------------------------------------------------------------------------------------------------------------- |
-| `x`, `y`     | 必填  | 左上角                                                                                                                  |
+| `at`         | 必填  | `[x, y]` 或锚点字符串（默认对齐左上角，`pivot` 可改）                                                                   |
+| `pivot`      | `'top-left'` | 同上                                                                                                                     |
+| `id`         | 无    | 整条 strip 的锚点 id（单元格另有各自 id）                                                                               |
 | `dir`        | `'v'` | 排列方向：`'v'` 自上而下，`'h'` 自左而右                                                                                |
 | `cross`      | 必填  | 垂直于排列方向的尺寸（`'v'` 为宽，`'h'` 为高）                                                                          |
 | `gap`        | `0`   | 单元格间隔                                                                                                              |
@@ -121,20 +129,22 @@ strip 单元格默认直角（`rx: 0`）。
 
 ### 5.1 `dots`
 
-| 字段     | 默认                 | 说明                                                                          |
-| -------- | -------------------- | ----------------------------------------------------------------------------- |
-| `x`, `y` | 必填                 | 圆心（有 `grid` 时为第一个点）                                                |
-| `r`      | `5`                  | 半径                                                                          |
-| `color`  | `defaults.lineColor` | 颜色                                                                          |
-| `grid`   | 无                   | `{ cols, rows, dx, dy }`，展开为点阵：第 (i, j) 个点在 `(x + i·dx, y + j·dy)` |
+| 字段    | 默认                 | 说明                                                                               |
+| ------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `at`    | 必填                 | 圆心（有 `grid` 时为第一个点）；`[x, y]` 或锚点字符串                              |
+| `id`    | 无                   | 登记为点锚，可被引用为 `'id.center'`                                               |
+| `r`     | `5`                  | 半径                                                                               |
+| `color` | `defaults.lineColor` | 颜色                                                                               |
+| `grid`  | 无                   | `{ cols, rows, dx, dy }`，展开为点阵：第 (i, j) 个点在 `(at.x + i·dx, at.y + j·dy)` |
 
-省略号：`{ x: 420, y: 515, r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } }`。
+省略号：`{ at: [420, 515], r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } }`。
 
 ### 5.2 `texts`
 
 | 字段                              | 默认                 | 说明                                                                        |
 | --------------------------------- | -------------------- | --------------------------------------------------------------------------- |
-| `x`, `y`                          | 必填                 | **文字块的视觉中心**（水平居中；多行整体垂直居中）                          |
+| `at`                              | 必填                 | **文字块的视觉中心**（水平居中；多行整体垂直居中）；`[x, y]` 或锚点字符串   |
+| `id`                              | 无                   | 登记为点锚，可被引用为 `'id.center'`（其他 side 无宽度度量，编译期报错）    |
 | `text`                            | 必填                 | 文字，`\n` 或 `<br>` 换行，空行保留                                         |
 | `color`                           | `defaults.textColor` | 颜色                                                                        |
 | `fontSize` `font` `bold` `italic` | 来自 `defaults`      | `bold`/`italic` 作用于整段文字；同一 label 内部分文字加粗请拆成两个 `texts` |
@@ -157,7 +167,7 @@ strip 单元格默认直角（`rx: 0`）。
 
 ```mdx
 <Diagram presets={{ mem: { stroke: 'violet', fontSize: 18 } }}
-  boxes={[{ x: 100, y: 50, kind: 'mem', label: '栈' }]} ... />
+  boxes={[{ at: [100, 50], kind: 'mem', label: '栈' }]} ... />
 ```
 
 层叠顺序（低 → 高）：`BOX_BASE` ← strip 基底（直角）← 预设 ← 元素自身样式。
@@ -178,8 +188,8 @@ strip 单元格默认直角（`rx: 0`）。
 import { trapezoid } from "../components/diagram/shapes";
 
 <Diagram ... boxes={[
-  { id: 'alu', kind: 'alu', x: 300, y: 200, label: 'ALU' },             // 内置预设
-  { x: 100, y: 200, shape: trapezoid(10, 'right'), w: 80, h: 60 },     // 临时形状
+  { id: 'alu', kind: 'alu', at: [300, 200], label: 'ALU' },             // 内置预设
+  { at: [100, 200], shape: trapezoid(10, 'right'), w: 80, h: 60 },     // 临时形状
 ]} />
 ```
 
@@ -241,7 +251,11 @@ import { trapezoid } from "../components/diagram/shapes";
 | `'120;id2.left'`    | x 为绝对坐标 120，y 取 `id2.left` 的 y |
 | `'id1.top;80'`      | x 取 `id1.top` 的 x，y 为绝对坐标 80 |
 
-可用于 `edges.points` 与 `braces.from/to`。组合写法恰有一个分号，且两侧均非空；裸数字是单个绝对坐标分量。id 未定义或写法非法（如 `@1,2,3`、`@,5`、`a.top;`）时构建期报错。
+可用于 `edges.points`、`braces.from/to`，以及所有图元的 `at`（节点、strip、文字、圆点）。
+
+**可引用的 id**：盒子（含 strip 的单元格）、整条 strip（`id` 登记整体包围盒）、文字与圆点（`id` 登记为**点**，只允许引用 `.center`，其他 side 无字体度量会静默出错，编译期报错）。
+
+`at` 的解析是递归的：引用未定位的盒子时先解析它，因此**声明顺序无关**；循环引用报错并输出完整链路（如 `a → b → c → a`）。组合写法恰有一个分号，且两侧均非空；裸数字是单个绝对坐标分量。id 未定义或写法非法（如 `@1,2,3`、`@,5`、`a.top;`）时构建期报错。
 
 ## 9. 文件结构与扩展点
 
@@ -253,10 +267,12 @@ import { trapezoid } from "../components/diagram/shapes";
 | `style.ts`      | 默认值与预设层叠，所有 `?? 默认值` 只在这里       | theme, tokens  |
 | `validate.ts`   | 字段白名单校验与迁移提示                          | types          |
 | `shapes.ts`     | 形状工厂（梯形、圆柱…），只依赖类型               | types          |
-| `geometry.ts`   | 纯几何：箭头、大括号、锚点、strip、文字布局       | tokens         |
-| `compile.ts`    | Spec → Scene（校验 → 样式 → 盒子展开 → 绘制顺序） | 以上全部       |
+| `geometry.ts`   | 纯几何：箭头、大括号、锚点、pivot 落位、strip、文字布局 | tokens         |
+| `compile.ts`    | Spec → Scene（校验 → 样式 → 锚点登记/递归解析 → 绘制顺序 → debug 叠加层） | 以上全部       |
 | `theme.css`     | 明暗主题的唯一实现                                | 无             |
 | `Diagram.astro` | 渲染层：遍历与格式化 `scene.items`                | compile, theme |
+
+产物回归：`pnpm astro build && npx tsx scripts/diagram-baseline.ts compare`——34 张图的 SVG 与 `scripts/diagram-baselines/` 逐字节对比（规范化后）；改动几何/渲染时应保持一致，视觉变化须显式重建基线（`extract` 子命令）。
 
 | 想改的东西                | 改哪里                                                                                                                                       |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |

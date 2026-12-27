@@ -2,8 +2,25 @@
 // geometry.ts —— 纯几何函数：不依赖 DOM、框架、主题
 //   输入输出都是数字/数组/字符串，可直接单测
 // ─────────────────────────────────────────────────────────────
-import { ARROW_HALF_WIDTH, ARROW_LENGTH, BRACE_LABEL_GAP, LINE_HEIGHT_RATIO, TEXT_CENTER_EM } from './tokens';
-import type { ArrowMode, BraceSide, CellSpec, Dash, DotSpec, Place, Pt, Rect, StripSpec } from './types';
+import {
+  ARROW_HALF_WIDTH,
+  ARROW_LENGTH,
+  BRACE_LABEL_GAP,
+  LINE_HEIGHT_RATIO,
+  TEXT_CENTER_EM,
+} from './tokens';
+import type {
+  ArrowMode,
+  BraceSide,
+  CellSpec,
+  Dash,
+  DotSpec,
+  Pivot,
+  Place,
+  Pt,
+  Rect,
+  StripSpec,
+} from './types';
 
 // ───────── 小工具 ─────────
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -55,11 +72,7 @@ export function arrowHead(tip: Pt, dir: Vec, strokeWidth: number): Tri {
   const by = tip[1] - dir[1] * L;
   const nx = -dir[1];
   const ny = dir[0];
-  return [
-    [bx + nx * W, by + ny * W],
-    tip,
-    [bx - nx * W, by - ny * W],
-  ];
+  return [[bx + nx * W, by + ny * W], tip, [bx - nx * W, by - ny * W]];
 }
 
 export interface EdgeGeometry {
@@ -69,12 +82,19 @@ export interface EdgeGeometry {
 }
 
 /** 在折线末端加箭头：尖端落在原端点，描边在箭头底边处结束。零长线段不加。 */
-function capEnd(pts: Pt[], sw: number, maxCut = Infinity): { pts: Pt[]; head?: Tri } {
+function capEnd(
+  pts: Pt[],
+  sw: number,
+  maxCut = Number.POSITIVE_INFINITY,
+): { pts: Pt[]; head?: Tri } {
   const tip = pts[pts.length - 1];
   const { v, len } = unit(pts[pts.length - 2], tip);
   if (len === 0) return { pts };
   const cut = Math.min(ARROW_LENGTH * sw, len, maxCut);
-  return { pts: [...pts.slice(0, -1), [tip[0] - v[0] * cut, tip[1] - v[1] * cut]], head: arrowHead(tip, v, sw) };
+  return {
+    pts: [...pts.slice(0, -1), [tip[0] - v[0] * cut, tip[1] - v[1] * cut]],
+    head: arrowHead(tip, v, sw),
+  };
 }
 
 /**
@@ -98,7 +118,10 @@ export function buildEdge(points: Pt[], arrow: ArrowMode, sw: number): EdgeGeome
   }
 
   // 单线段两端都有箭头时，各自最多吃掉一半线长
-  const maxCut = arrow === 'both' && points.length === 2 ? unit(points[0], points[1]).len / 2 : Infinity;
+  const maxCut =
+    arrow === 'both' && points.length === 2
+      ? unit(points[0], points[1]).len / 2
+      : Number.POSITIVE_INFINITY;
   let pts = points;
   const heads: Tri[] = [];
   if (arrow !== 'start') {
@@ -180,7 +203,12 @@ export function braceLabelPos(b: BraceLine): {
   const [x2, y2] = b.to;
   const { horizontal, sign, apex } = braceGeometry(b);
   if (horizontal) {
-    return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + sign * (apex + BRACE_LABEL_GAP), anchor: 'middle', dyEm: 0 };
+    return {
+      x: (x1 + x2) / 2,
+      y: (y1 + y2) / 2 + sign * (apex + BRACE_LABEL_GAP),
+      anchor: 'middle',
+      dyEm: 0,
+    };
   }
   return {
     x: (x1 + x2) / 2 + sign * (apex + BRACE_LABEL_GAP),
@@ -193,7 +221,9 @@ export function braceLabelPos(b: BraceLine): {
 // ───────── 锚点 ─────────
 const NUM = '-?\\d+(?:\\.\\d+)?';
 const NUMBER_RE = new RegExp(`^${NUM}$`);
-const ANCHOR_RE = new RegExp(`^([A-Za-z_][\\w-]*)\\.(top|bottom|left|right|center)(?:@(${NUM})(?:,(${NUM}))?)?$`);
+const ANCHOR_RE = new RegExp(
+  `^([A-Za-z_][\\w-]*)\\.(top|bottom|left|right|center)(?:@(${NUM})(?:,(${NUM}))?)?$`,
+);
 
 /**
  * 边上的锚点。偏移写法：
@@ -214,36 +244,87 @@ export function rectAnchor(r: Rect, side: string, a = 0, b?: number): Pt {
   return [base[side][0] + dx, base[side][1] + dy];
 }
 
-function resolveAnchor(anchor: string, rects: ReadonlyMap<string, Rect>, where: string): Pt {
+/**
+ * 锚点登记表：id → 矩形（盒子/单元格/strip 整体）或点（文字/圆点）。
+ * 点只允许引用 .center（见 resolveAnchor 的报错）。
+ */
+export type AnchorEntry = { rect: Rect } | { pt: Pt };
+
+export interface AnchorLookup {
+  /** 未登记的 id 返回 undefined；解析途中可能因循环引用抛错 */
+  get(id: string): AnchorEntry | undefined;
+  /** 已登记的 id 列表（报错提示用） */
+  ids(): string[];
+}
+
+function resolveAnchor(anchor: string, lookup: AnchorLookup, where: string): Pt {
   const m = ANCHOR_RE.exec(anchor);
   if (!m) {
     throw new Error(
       `${where}: 无效的锚点 "${anchor}"，应为 'id.side'、'id.side@n' 或 'id.side@dx,dy'（side: top|bottom|left|right|center）`,
     );
   }
-  const rect = rects.get(m[1]);
-  if (!rect) {
-    const known = [...rects.keys()].join(', ') || '（无）';
-    throw new Error(`${where}: 未知的节点 id "${m[1]}"；已定义：${known}`);
+  const entry = lookup.get(m[1]);
+  if (!entry) {
+    const known = lookup.ids().join(', ') || '（无）';
+    throw new Error(`${where}: 未知的 id "${m[1]}"；已定义：${known}`);
   }
-  return rectAnchor(rect, m[2], m[3] !== undefined ? Number(m[3]) : 0, m[4] !== undefined ? Number(m[4]) : undefined);
+  const a = m[3] !== undefined ? Number(m[3]) : 0;
+  const b = m[4] !== undefined ? Number(m[4]) : undefined;
+  if ('pt' in entry) {
+    if (m[2] !== 'center') {
+      throw new Error(
+        `${where}: "${m[1]}" 是点锚（文字/圆点），只允许引用 .center；其余 side 无宽度度量会静默出错`,
+      );
+    }
+    const [dx, dy] = b !== undefined ? [a, b] : [a, 0];
+    return [entry.pt[0] + dx, entry.pt[1] + dy];
+  }
+  return rectAnchor(entry.rect, m[2], a, b);
 }
 
 /** 把坐标或锚点字符串解析为坐标；失败时抛出带上下文的错误（构建期即可发现） */
-export function resolvePlace(p: Place, rects: ReadonlyMap<string, Rect>, where: string): Pt {
+export function resolvePlace(p: Place, lookup: AnchorLookup, where: string): Pt {
   if (Array.isArray(p)) return [p[0], p[1]];
   if (p.includes(';')) {
     const parts = p.split(';');
     if (parts.length !== 2 || parts.some((part) => part === '')) {
-      throw new Error(`${where}: 无效的复合锚点 "${p}"，须为 'x-part;y-part'，两部分均须为锚点或数字`);
+      throw new Error(
+        `${where}: 无效的复合锚点 "${p}"，须为 'x-part;y-part'，两部分均须为锚点或数字`,
+      );
     }
     const coordinate = (part: string, axis: 0 | 1) => {
       if (NUMBER_RE.test(part)) return Number(part);
-      return resolveAnchor(part, rects, where)[axis];
+      return resolveAnchor(part, lookup, where)[axis];
     };
     return [coordinate(parts[0], 0), coordinate(parts[1], 1)];
   }
-  return resolveAnchor(p, rects, where);
+  return resolveAnchor(p, lookup, where);
+}
+
+// ───────── pivot 落位 ─────────
+export const PIVOTS: readonly Pivot[] = ['top', 'bottom', 'left', 'right', 'center', 'top-left'];
+
+/** 运行时校验 pivot 值（MDX 无类型检查） */
+export function checkPivot(pivot: Pivot, where: string): void {
+  if (!PIVOTS.includes(pivot)) {
+    throw new Error(`${where}: 无效的 pivot "${String(pivot)}"；可用：${PIVOTS.join(', ')}`);
+  }
+}
+
+/** pivot 指定的点落在 at 上，返回包围盒左上角与宽高 */
+export function placeRect(at: Pt, w: number, h: number, pivot: Pivot): Rect {
+  const [ax, ay] = at;
+  const table: Record<Pivot, Pt> = {
+    'top-left': [0, 0],
+    top: [-w / 2, 0],
+    bottom: [-w / 2, -h],
+    left: [0, -h / 2],
+    right: [-w, -h / 2],
+    center: [-w / 2, -h / 2],
+  };
+  const [dx, dy] = table[pivot];
+  return { x: ax + dx, y: ay + dy, w, h };
 }
 
 // ───────── strip 布局 ─────────
@@ -256,17 +337,30 @@ export interface StripCellLayout {
   labels: { cx: number; cy: number; text: string }[];
 }
 
-export function layoutStrip(strip: StripSpec): StripCellLayout[] {
+/** strip 的整体尺寸（左上角定在原点时）：单元格长度之和 + 间隔，× 排列方向 */
+export function stripSize(strip: Pick<StripSpec, 'dir' | 'cross' | 'gap' | 'cells'>): {
+  w: number;
+  h: number;
+} {
   const dir = strip.dir ?? 'v';
   const gap = strip.gap ?? 0;
-  let cursor = dir === 'v' ? strip.y : strip.x;
+  const len =
+    strip.cells.reduce((s, c) => s + c.size, 0) + gap * Math.max(strip.cells.length - 1, 0);
+  return dir === 'v' ? { w: strip.cross, h: len } : { w: len, h: strip.cross };
+}
+
+/** strip 布局：x/y 为左上角（由调用方按 at+pivot 解析得到） */
+export function layoutStrip(strip: StripSpec, x: number, y: number): StripCellLayout[] {
+  const dir = strip.dir ?? 'v';
+  const gap = strip.gap ?? 0;
+  let cursor = dir === 'v' ? y : x;
   const out: StripCellLayout[] = [];
 
   for (const cell of strip.cells) {
     const rect: Rect =
       dir === 'v'
-        ? { x: strip.x, y: cursor, w: strip.cross, h: cell.size }
-        : { x: cursor, y: strip.y, w: cell.size, h: strip.cross };
+        ? { x, y: cursor, w: strip.cross, h: cell.size }
+        : { x: cursor, y, w: cell.size, h: strip.cross };
     cursor += cell.size + gap;
 
     const dividers: [Pt, Pt][] = [];
@@ -277,22 +371,40 @@ export function layoutStrip(strip: StripSpec): StripCellLayout[] {
       for (let i = 1; i < n; i++) {
         if (dir === 'h') {
           const x = rect.x + (rect.w * i) / n;
-          dividers.push([[x, rect.y], [x, rect.y + rect.h]]);
+          dividers.push([
+            [x, rect.y],
+            [x, rect.y + rect.h],
+          ]);
         } else {
           const y = rect.y + (rect.h * i) / n;
-          dividers.push([[rect.x, y], [rect.x + rect.w, y]]);
+          dividers.push([
+            [rect.x, y],
+            [rect.x + rect.w, y],
+          ]);
         }
       }
       (cell.parts ?? []).slice(0, n).forEach((text, i) => {
         if (!text) return;
         labels.push(
           dir === 'h'
-            ? { cx: rect.x + (rect.w * (i + 0.5)) / n, cy: rect.y + rect.h / 2, text }
-            : { cx: rect.x + rect.w / 2, cy: rect.y + (rect.h * (i + 0.5)) / n, text },
+            ? {
+                cx: rect.x + (rect.w * (i + 0.5)) / n,
+                cy: rect.y + rect.h / 2,
+                text,
+              }
+            : {
+                cx: rect.x + rect.w / 2,
+                cy: rect.y + (rect.h * (i + 0.5)) / n,
+                text,
+              },
         );
       });
     } else if (cell.label) {
-      labels.push({ cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2, text: cell.label });
+      labels.push({
+        cx: rect.x + rect.w / 2,
+        cy: rect.y + rect.h / 2,
+        text: cell.label,
+      });
     }
     out.push({ cell, rect, dividers, labels });
   }
@@ -300,10 +412,11 @@ export function layoutStrip(strip: StripSpec): StripCellLayout[] {
 }
 
 // ───────── 点阵 ─────────
-export function expandDots(d: DotSpec): Pt[] {
-  if (!d.grid) return [[d.x, d.y]];
+/** 首点在 (x, y)；有 grid 时展开为 cols×rows（第 (i, j) 个点在 (x + i·dx, y + j·dy)） */
+export function expandDots(d: DotSpec, x: number, y: number): Pt[] {
+  if (!d.grid) return [[x, y]];
   const { cols, rows, dx, dy } = d.grid;
   const pts: Pt[] = [];
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) pts.push([d.x + i * dx, d.y + j * dy]);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) pts.push([x + i * dx, y + j * dy]);
   return pts;
 }
