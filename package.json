@@ -23,6 +23,7 @@
     "lqips": "tsx scripts/generate-lqips.ts",
     "github-cards": "tsx scripts/generate-github-card-data.ts",
     "test": "vitest run",
+    "test:render": "vitest run --config vitest.astro.config.ts",
     "test:code-groups": "playwright test"
   },
   "dependencies": {
@@ -106,7 +107,6 @@
     "@types/qrcode": "^1.5.6",
     "@types/sanitize-html": "^2.16.2",
     "esbuild": "^0.28.2",
-    "mathjax-full": "^3.2.2",
     "pinyin-pro": "^3.29.5",
     "postcss-import": "^16.1.1",
     "postcss-nesting": "^14.0.3",

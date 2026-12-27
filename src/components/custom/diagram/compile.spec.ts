@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compile } from "./compile";
-import { checkSpec } from "./validate";
 import type { DiagramSpec } from "./types";
+import { checkSpec } from "./validate";
 
 const ok = (spec: DiagramSpec) => () => compile(spec);
 
@@ -9,8 +9,17 @@ describe("P1 定位体系", () => {
 	const base = { width: 200, height: 100 } as const;
 
 	it("at: [x, y] 与旧 x/y 语义一致（节点中心）", () => {
-		const s = compile({ ...base, boxes: [{ id: "a", at: [40, 40], w: 40, h: 20 }] });
-		expect(s.items[0]).toMatchObject({ kind: "rect", x: 20, y: 30, w: 40, h: 20 });
+		const s = compile({
+			...base,
+			boxes: [{ id: "a", at: [40, 40], w: 40, h: 20 }],
+		});
+		expect(s.items[0]).toMatchObject({
+			kind: "rect",
+			x: 20,
+			y: 30,
+			w: 40,
+			h: 20,
+		});
 	});
 
 	it("节点间 at 引用与数组顺序无关", () => {
@@ -45,13 +54,19 @@ describe("P1 定位体系", () => {
 					at: [10, 10],
 					dir: "h",
 					cross: 20,
-					cells: [{ size: 30, id: "c1" }, { size: 30, id: "c2" }],
+					cells: [
+						{ size: 30, id: "c1" },
+						{ size: 30, id: "c2" },
+					],
 				},
 			],
 			edges: [{ points: ["s1.bottom", "c2.center"], arrow: "none" }],
 		});
 		// s1.bottom = (10+60/2? no: w=60,h=20) → (40, 30)
-		expect(s.items.at(-1)).toMatchObject({ kind: "path", d: "M 40 30 L 55 20" });
+		expect(s.items.at(-1)).toMatchObject({
+			kind: "path",
+			d: "M 40 30 L 55 20",
+		});
 	});
 
 	it("文字与圆点的 id 登记为点锚，仅 .center 可引用", () => {
@@ -64,9 +79,33 @@ describe("P1 定位体系", () => {
 		expect(s.items.some((i) => i.kind === "circle")).toBe(true);
 	});
 
+	it("内置原点 origin：画布中心，可被任何图元相对引用", () => {
+		const s = compile({
+			...base,
+			boxes: [{ id: "a", at: "origin.center@-40,20", w: 40, h: 20 }],
+			edges: [{ points: ["origin.center", "a.center"], arrow: "none" }],
+		});
+		// 200×100 画布中心 (100, 50)；a 中心 = (60, 70)
+		expect(s.items[0]).toMatchObject({ kind: "rect", x: 40, y: 60 });
+		expect(s.items.at(-1)).toMatchObject({
+			kind: "path",
+			d: "M 100 50 L 60 70",
+		});
+	});
+
+	it("origin 是保留名：自定义同名 id 报错", () => {
+		expect(
+			ok({ ...base, boxes: [{ id: "origin", at: [10, 10], w: 10, h: 10 }] }),
+		).toThrow(/内置原点/);
+	});
+
 	it("点锚引用其他 side 编译期报错", () => {
 		expect(
-			ok({ ...base, texts: [{ at: [10, 10], text: "hi", id: "t1" }], edges: [{ points: [[0, 0], "t1.top"] }] }),
+			ok({
+				...base,
+				texts: [{ at: [10, 10], text: "hi", id: "t1" }],
+				edges: [{ points: [[0, 0], "t1.top"] }],
+			}),
 		).toThrow(/只允许引用 .center/);
 	});
 
@@ -85,7 +124,13 @@ describe("P1 定位体系", () => {
 
 	it("id 重复报错", () => {
 		expect(
-			ok({ ...base, boxes: [{ id: "a", at: [10, 10], w: 10, h: 10 }, { id: "a", at: [30, 30], w: 10, h: 10 }] }),
+			ok({
+				...base,
+				boxes: [
+					{ id: "a", at: [10, 10], w: 10, h: 10 },
+					{ id: "a", at: [30, 30], w: 10, h: 10 },
+				],
+			}),
 		).toThrow(/重复/);
 	});
 
@@ -103,7 +148,10 @@ describe("P1 定位体系", () => {
 	});
 
 	it("debug 开关追加网格/包围盒/锚点标注", () => {
-		const spec: DiagramSpec = { ...base, boxes: [{ id: "a", at: [40, 40], w: 40, h: 20 }] };
+		const spec: DiagramSpec = {
+			...base,
+			boxes: [{ id: "a", at: [40, 40], w: 40, h: 20 }],
+		};
 		const s0 = compile(spec);
 		const s1 = compile({ ...spec, debug: true });
 		expect(s1.items.length).toBeGreaterThan(s0.items.length);
@@ -119,10 +167,24 @@ describe("validate（LEGACY 迁移提示）", () => {
 
 	it("texts 的 color 提示改用 textColor", () => {
 		expect(() =>
-			checkSpec({ width: 10, height: 10, texts: [{ at: [5, 5], text: "a", color: "blue" }] }, "t"),
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					texts: [{ at: [5, 5], text: "a", color: "blue" }],
+				},
+				"t",
+			),
 		).toThrow(/textColor/);
 		expect(() =>
-			checkSpec({ width: 10, height: 10, texts: [{ at: [5, 5], text: "a", textColor: "blue" }] }, "t"),
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					texts: [{ at: [5, 5], text: "a", textColor: "blue" }],
+				},
+				"t",
+			),
 		).not.toThrow();
 	});
 
@@ -144,13 +206,108 @@ describe("validate（LEGACY 迁移提示）", () => {
 
 	it("Span 数组逐项校验：未知字段与缺失 t 报错", () => {
 		expect(() =>
-			checkSpec({ width: 10, height: 10, texts: [{ at: [1, 1], text: ["a", { t: "b", bold: true }] }] }, "t"),
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					texts: [{ at: [1, 1], text: ["a", { t: "b", bold: true }] }],
+				},
+				"t",
+			),
 		).not.toThrow();
 		expect(() =>
-			checkSpec({ width: 10, height: 10, texts: [{ at: [1, 1], text: [{ t: "b", unk: 1 }] }] }, "t"),
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					texts: [{ at: [1, 1], text: [{ t: "b", unk: 1 }] }],
+				},
+				"t",
+			),
 		).toThrow(/unk/);
 		expect(() =>
-			checkSpec({ width: 10, height: 10, texts: [{ at: [1, 1], text: [{ bold: true }] }] }, "t"),
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					texts: [{ at: [1, 1], text: [{ bold: true }] }],
+				},
+				"t",
+			),
 		).toThrow(/t\b/);
+	});
+
+	it("label 里的 Span 走同一校验（评审建议项）", () => {
+		// 盒子 label
+		expect(() =>
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					boxes: [{ at: [5, 5], label: ["a", { t: "b", bold: true }] }],
+				},
+				"t",
+			),
+		).not.toThrow();
+		expect(() =>
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					boxes: [{ at: [5, 5], label: [{ t: "b", colour: "blue" }] }],
+				},
+				"t",
+			),
+		).toThrow(/colour/);
+		expect(() =>
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					boxes: [{ at: [5, 5], label: [{ bold: true }] }],
+				},
+				"t",
+			),
+		).toThrow(/t\b/);
+		// 大括号 label
+		expect(() =>
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					braces: [{ from: [0, 5], to: [10, 5], label: [{ t: "x", unk: 1 }] }],
+				},
+				"t",
+			),
+		).toThrow(/unk/);
+		// 单元格 label 与 parts
+		expect(() =>
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					boxes: [
+						{
+							at: [5, 5],
+							cross: 10,
+							cells: [{ size: 10, label: [{ t: "c", unk: 1 }] }],
+						},
+					],
+				},
+				"t",
+			),
+		).toThrow(/unk/);
+		expect(() =>
+			checkSpec(
+				{
+					width: 10,
+					height: 10,
+					boxes: [
+						{ at: [5, 5], cross: 10, cells: [{ size: 10, parts: ["a", 42] }] },
+					],
+				},
+				"t",
+			),
+		).toThrow(/应为字符串/);
 	});
 });

@@ -20,6 +20,60 @@ export function checkAlign(align: 'start' | 'middle' | 'end', where: string): vo
   }
 }
 
+// ───────── 渲染层判定（Diagram.astro 的 text case 使用；导出以便单测） ─────────
+
+const sameFill = (a: Themed, b: Themed): boolean => a.light === b.light && a.dark === b.dark;
+
+/** 段落样式（<text> 元素上已输出的部分） */
+export interface ParagraphStyle {
+  font: string;
+  fontSize: number;
+  bold: boolean;
+  italic: boolean;
+  fill: Themed;
+}
+
+/**
+ * 行是"纯文本"：单 run、无 dy、样式与段落完全一致——
+ * 输出为纯 <tspan>（与旧产物结构一致，基线可比）。
+ * 注意必须比较颜色：单 run 彩色文字若被误判为纯文本，颜色会丢失。
+ */
+export function isPlainLine(l: { runs: SceneRun[]; y: number }, it: ParagraphStyle): boolean {
+  const r = l.runs[0];
+  return (
+    l.runs.length === 1 &&
+    r.dy === undefined &&
+    r.font === it.font &&
+    r.fontSize === it.fontSize &&
+    r.bold === it.bold &&
+    r.italic === it.italic &&
+    sameFill(r.fill, it.fill)
+  );
+}
+
+/** 富文本行里一个 run 相对段落的覆盖项；undefined = 继承段落样式 */
+export interface RunOverride {
+  dy?: number;
+  fontSize?: number;
+  font?: string;
+  fontWeight?: 'bold' | 'normal';
+  fontStyle?: 'italic' | 'normal';
+  /** 非空时需输出 class="f" + 明暗变量（theme.css 的 fill 规则按类生效） */
+  fill?: Themed;
+}
+
+/** 计算 run 的样式覆盖：与段落相同则不输出（继承），不同则显式覆盖 */
+export function runOverride(r: SceneRun, it: ParagraphStyle): RunOverride {
+  return {
+    dy: r.dy,
+    fontSize: r.fontSize !== it.fontSize ? r.fontSize : undefined,
+    font: r.font !== it.font ? r.font : undefined,
+    fontWeight: r.bold !== it.bold ? (r.bold ? 'bold' : 'normal') : undefined,
+    fontStyle: r.italic !== it.italic ? (r.italic ? 'italic' : 'normal') : undefined,
+    fill: sameFill(r.fill, it.fill) ? undefined : r.fill,
+  };
+}
+
 interface ExpandedRun {
   text: string;
   font: string;
@@ -79,7 +133,8 @@ export function layoutSpans(text: string | Span[], base: ResolvedText, y: number
     const parts = run.text.replace(/<br\s*\/?>/gi, '\n').split('\n');
     parts.forEach((p, i) => {
       if (i > 0) rawLines.push([]);
-      if (p !== '') rawLines.at(-1)!.push({ ...run, text: p });
+      const line = rawLines.at(-1);
+      if (p !== '' && line) line.push({ ...run, text: p });
     });
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	type AnchorLookup,
 	braceLabelPos,
 	bracePath,
 	buildEdge,
@@ -13,7 +14,6 @@ import {
 	rectAnchor,
 	resolvePlace,
 	stripSize,
-	type AnchorLookup,
 } from "./geometry";
 
 describe("rectAnchor", () => {
@@ -42,7 +42,12 @@ describe("rectAnchor", () => {
 
 describe("resolvePlace", () => {
 	const lookup: AnchorLookup = {
-		get: (id) => (id === "a" ? { rect: { x: 40, y: 30, w: 40, h: 20 } } : id === "p" ? { pt: [5, 5] } : undefined),
+		get: (id) =>
+			id === "a"
+				? { rect: { x: 40, y: 30, w: 40, h: 20 } }
+				: id === "p"
+					? { pt: [5, 5] }
+					: undefined,
 		ids: () => ["a", "p"],
 	};
 	const at = (s: string) => resolvePlace(s, lookup, "测试");
@@ -78,12 +83,42 @@ describe("resolvePlace", () => {
 
 describe("placeRect / checkPivot", () => {
 	it("pivot 决定哪个点落在 at 上", () => {
-		expect(placeRect([100, 100], 40, 20, "center")).toEqual({ x: 80, y: 90, w: 40, h: 20 });
-		expect(placeRect([100, 100], 40, 20, "top-left")).toEqual({ x: 100, y: 100, w: 40, h: 20 });
-		expect(placeRect([100, 100], 40, 20, "top")).toEqual({ x: 80, y: 100, w: 40, h: 20 });
-		expect(placeRect([100, 100], 40, 20, "bottom")).toEqual({ x: 80, y: 80, w: 40, h: 20 });
-		expect(placeRect([100, 100], 40, 20, "left")).toEqual({ x: 100, y: 90, w: 40, h: 20 });
-		expect(placeRect([100, 100], 40, 20, "right")).toEqual({ x: 60, y: 90, w: 40, h: 20 });
+		expect(placeRect([100, 100], 40, 20, "center")).toEqual({
+			x: 80,
+			y: 90,
+			w: 40,
+			h: 20,
+		});
+		expect(placeRect([100, 100], 40, 20, "top-left")).toEqual({
+			x: 100,
+			y: 100,
+			w: 40,
+			h: 20,
+		});
+		expect(placeRect([100, 100], 40, 20, "top")).toEqual({
+			x: 80,
+			y: 100,
+			w: 40,
+			h: 20,
+		});
+		expect(placeRect([100, 100], 40, 20, "bottom")).toEqual({
+			x: 80,
+			y: 80,
+			w: 40,
+			h: 20,
+		});
+		expect(placeRect([100, 100], 40, 20, "left")).toEqual({
+			x: 100,
+			y: 90,
+			w: 40,
+			h: 20,
+		});
+		expect(placeRect([100, 100], 40, 20, "right")).toEqual({
+			x: 60,
+			y: 90,
+			w: 40,
+			h: 20,
+		});
 	});
 
 	it("pivot 值运行时校验", () => {
@@ -97,7 +132,10 @@ describe("strip 布局", () => {
 		const cells = [{ size: 30 }, { size: 40 }];
 		expect(stripSize({ dir: "h", cross: 20, cells })).toEqual({ w: 70, h: 20 });
 		expect(stripSize({ dir: "v", cross: 15, cells })).toEqual({ w: 15, h: 70 });
-		expect(stripSize({ dir: "h", cross: 20, gap: 5, cells })).toEqual({ w: 75, h: 20 });
+		expect(stripSize({ dir: "h", cross: 20, gap: 5, cells })).toEqual({
+			w: 75,
+			h: 20,
+		});
 	});
 
 	it("layoutStrip 从显式原点排布", () => {
@@ -105,24 +143,43 @@ describe("strip 布局", () => {
 			at: [0, 0] as [number, number],
 			dir: "h" as const,
 			cross: 20,
-			cells: [{ size: 30, id: "c1" }, { size: 30, id: "c2", divide: 2, parts: ["a", "b"] }],
+			cells: [
+				{ size: 30, id: "c1" },
+				{ size: 30, id: "c2", divide: 2, parts: ["a", "b"] },
+			],
 		};
 		const layouts = layoutStrip(strip, 10, 10);
 		expect(layouts[0].rect).toEqual({ x: 10, y: 10, w: 30, h: 20 });
 		expect(layouts[1].rect).toEqual({ x: 40, y: 10, w: 30, h: 20 });
-		expect(layouts[1].dividers).toEqual([[[55, 10], [55, 30]]]);
-		expect(layouts[1].labels).toEqual([{ cx: 47.5, cy: 20, text: "a" }, { cx: 62.5, cy: 20, text: "b" }]);
+		expect(layouts[1].dividers).toEqual([
+			[
+				[55, 10],
+				[55, 30],
+			],
+		]);
+		expect(layouts[1].labels).toEqual([
+			{ cx: 47.5, cy: 20, text: "a" },
+			{ cx: 62.5, cy: 20, text: "b" },
+		]);
 	});
 });
 
 describe("edge 几何", () => {
 	it("polylinePath / pointsAttr 的 3 位小数格式化", () => {
-		expect(polylinePath([[1, 2], [3.0000001, 4]])).toBe("M 1 2 L 3 4");
+		expect(
+			polylinePath([
+				[1, 2],
+				[3.0000001, 4],
+			]),
+		).toBe("M 1 2 L 3 4");
 		expect(pointsAttr([[1.23456, 2]])).toBe("1.235,2");
 	});
 
 	it("arrow none/end/both", () => {
-		const pts: [number, number][] = [[0, 0], [100, 0]];
+		const pts: [number, number][] = [
+			[0, 0],
+			[100, 0],
+		];
 		expect(buildEdge(pts, "none", 2).heads).toEqual([]);
 		expect(buildEdge(pts, "none", 2).strokes).toEqual([pts]);
 		const end = buildEdge(pts, "end", 2);
@@ -137,20 +194,39 @@ describe("edge 几何", () => {
 	});
 
 	it("arrow each：每段独立箭头", () => {
-		const each = buildEdge([[0, 0], [10, 0], [20, 0]], "each", 2);
+		const each = buildEdge(
+			[
+				[0, 0],
+				[10, 0],
+				[20, 0],
+			],
+			"each",
+			2,
+		);
 		expect(each.heads.length).toBe(2);
 		expect(each.strokes.length).toBe(2);
 	});
 
 	it("零长线段不生成箭头", () => {
-		const r = buildEdge([[5, 5], [5, 5]], "end", 2);
+		const r = buildEdge(
+			[
+				[5, 5],
+				[5, 5],
+			],
+			"end",
+			2,
+		);
 		expect(r.heads).toEqual([]);
 	});
 });
 
 describe("brace 几何", () => {
 	it("水平大括号向下突起，文字在下方居中", () => {
-		const line = { from: [0, 100] as [number, number], to: [100, 100] as [number, number], side: "auto" as const };
+		const line = {
+			from: [0, 100] as [number, number],
+			to: [100, 100] as [number, number],
+			side: "auto" as const,
+		};
 		const d = bracePath(line);
 		expect(d.startsWith("M 0 100 L 0 1")).toBe(true); // sign=1（bottom），outer=clamp(12,3,14)=12
 		const pos = braceLabelPos(line);
@@ -160,7 +236,11 @@ describe("brace 几何", () => {
 	});
 
 	it("竖直大括号 side=left 向左，文字 anchor=end 且下移 TEXT_CENTER_EM", () => {
-		const line = { from: [50, 0] as [number, number], to: [50, 100] as [number, number], side: "left" as const };
+		const line = {
+			from: [50, 0] as [number, number],
+			to: [50, 100] as [number, number],
+			side: "left" as const,
+		};
 		const pos = braceLabelPos(line);
 		expect(pos.anchor).toBe("end");
 		expect(pos.x).toBeLessThan(50);
@@ -178,7 +258,13 @@ describe("dashArray / expandDots", () => {
 
 	it("expandDots：首点在 (x,y)，grid 按 dx/dy 展开", () => {
 		expect(expandDots({ at: [5, 6] }, 5, 6)).toEqual([[5, 6]]);
-		expect(expandDots({ at: [1, 2], grid: { cols: 2, rows: 2, dx: 10, dy: -10 } }, 1, 2)).toEqual([
+		expect(
+			expandDots(
+				{ at: [1, 2], grid: { cols: 2, rows: 2, dx: 10, dy: -10 } },
+				1,
+				2,
+			),
+		).toEqual([
 			[1, 2],
 			[11, 2],
 			[1, -8],

@@ -65,6 +65,18 @@ export function compile(spec: DiagramSpec): Scene {
   const reg = createRegistry(name);
   const place = (p: Place, where: string) => reg.place(p, where);
 
+  /** 登记用户 id；内置 id（origin）被占用时给出明确提示 */
+  const registerId: typeof reg.register = (id, where, make) => {
+    if (id === 'origin') {
+      throw new Error(`${where}: id "origin" 是内置原点（画布中心点），请换一个名字`);
+    }
+    reg.register(id, where, make);
+  };
+
+  // ───────── 0. 内置原点：画布中心（点锚，仅 .center 可引用） ─────────
+  //   让第一张盒子也能用锚点写法相对定位，如 at: 'origin.center@-200,-150'。
+  reg.register('origin', `${name} origin`, () => ({ pt: [spec.width / 2, spec.height / 2] }));
+
   // 节点 rect：at（可锚点）+ 尺寸 + pivot（默认 'center'）
   const nodeRect = (b: NodeSpec, where: string): Rect => {
     const style = st.box(where, {}, b);
@@ -89,26 +101,26 @@ export function compile(spec: DiagramSpec): Scene {
     const where = `${name} boxes[${i}]`;
     if ('cells' in b) {
       b.cells.forEach((cell, j) => {
-        reg.register(cell.id, `${where}.cells[${j}]`, () => ({
+        registerId(cell.id, `${where}.cells[${j}]`, () => ({
           rect: stripLayoutAt(b, where).layouts[j].rect,
         }));
       });
-      reg.register(b.id, where, () => {
+      registerId(b.id, where, () => {
         // 单元格条目由各自的 make 计算（纯函数，重复计算无副作用）；strip 整体只需 bbox
         const { bbox } = stripLayoutAt(b, where);
         return { rect: bbox };
       });
     } else {
-      reg.register(b.id, where, () => ({ rect: nodeRect(b, where) }));
+      registerId(b.id, where, () => ({ rect: nodeRect(b, where) }));
     }
   });
   (spec.texts ?? []).forEach((t, i) => {
-    reg.register(t.id, `${name} texts[${i}]`, () => ({
+    registerId(t.id, `${name} texts[${i}]`, () => ({
       pt: place(t.at, `${name} texts[${i}].at`),
     }));
   });
   (spec.dots ?? []).forEach((d, i) => {
-    reg.register(d.id, `${name} dots[${i}]`, () => ({
+    registerId(d.id, `${name} dots[${i}]`, () => ({
       pt: place(d.at, `${name} dots[${i}].at`),
     }));
   });

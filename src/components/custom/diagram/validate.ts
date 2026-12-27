@@ -171,6 +171,27 @@ function list(v: unknown, where: string, each: (item: unknown, at: string) => vo
   if (!Array.isArray(v)) throw new Error(`${where}: 应为数组`);
   v.forEach((item, i) => each(item, `${where}[${i}]`));
 }
+/** string | Span[] 的公共校验（texts.text 与盒子/单元格/大括号的 label 共用）；undefined 跳过 */
+function checkSpanText(text: unknown, where: string): void {
+  if (text === undefined || typeof text === 'string') return;
+  if (!Array.isArray(text)) throw new Error(`${where}: 应为字符串或 Span 数组`);
+  text.forEach((s, j) => {
+    if (typeof s === 'string') return;
+    check(s, SPAN, `${where}[${j}]`);
+    if (typeof (s as { t?: unknown }).t !== 'string') {
+      throw new Error(`${where}[${j}]: Span 片段须有字符串字段 t`);
+    }
+  });
+}
+
+/** CellSpec.parts：等分文字须全为字符串 */
+function checkParts(parts: unknown, where: string): void {
+  if (parts === undefined) return;
+  if (!Array.isArray(parts)) throw new Error(`${where}: 应为字符串数组`);
+  parts.forEach((s, j) => {
+    if (typeof s !== 'string') throw new Error(`${where}[${j}]: 应为字符串`);
+  });
+}
 
 export function checkSpec(spec: unknown, name: string): void {
   check(spec, TOP, name);
@@ -178,34 +199,34 @@ export function checkSpec(spec: unknown, name: string): void {
   if (spec.defaults !== undefined) check(spec.defaults, DEFAULTS, at('defaults'));
   if (spec.presets !== undefined) {
     const p = spec.presets;
-    if (typeof p !== 'object' || p === null || Array.isArray(p))
-      throw new Error(at('presets: 应为对象'));
+    if (typeof p !== 'object' || p === null || Array.isArray(p)) throw new Error(at('presets: 应为对象'));
     for (const [k, v] of Object.entries(p)) check(v, PRESET, at(`presets.${k}`));
   }
   list(spec.boxes, at('boxes'), (b, w) => {
     if (typeof b === 'object' && b !== null && 'cells' in b) {
       check(b, STRIP, w);
-      list(b.cells, `${w}.cells`, (c, cw) => check(c, CELL, cw));
-    } else check(b, NODE, w);
+      list(b.cells, `${w}.cells`, (c, cw) => {
+        check(c, CELL, cw);
+        checkSpanText((c as { label?: unknown }).label, `${cw}.label`);
+        checkParts((c as { parts?: unknown }).parts, `${cw}.parts`);
+      });
+    } else {
+      check(b, NODE, w);
+      checkSpanText((b as { label?: unknown }).label, `${w}.label`);
+    }
   });
   list(spec.edges, at('edges'), (e, w) => check(e, EDGE, w));
   list(spec.paths, at('paths'), (p, w) => check(p, PATH, w));
-  list(spec.braces, at('braces'), (b, w) => check(b, BRACE, w));
+  list(spec.braces, at('braces'), (b, w) => {
+    check(b, BRACE, w);
+    checkSpanText((b as { label?: unknown }).label, `${w}.label`);
+  });
   list(spec.dots, at('dots'), (d, w) => {
     check(d, DOT, w);
     if (d.grid !== undefined) check(d.grid, GRID, `${w}.grid`);
   });
   list(spec.texts, at('texts'), (t, w) => {
     check(t, TEXTSPEC, w);
-    // Span 数组：逐项校验（字符串片段合法）
-    if (Array.isArray(t.text)) {
-      t.text.forEach((s, j) => {
-        if (typeof s === 'string') return;
-        check(s, SPAN, `${w}.text[${j}]`);
-        if (typeof (s as { t?: unknown }).t !== 'string') {
-          throw new Error(`${w}.text[${j}]: Span 片段须有字符串字段 t`);
-        }
-      });
-    }
+    checkSpanText(t.text, `${w}.text`);
   });
 }
