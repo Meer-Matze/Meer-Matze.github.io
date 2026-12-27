@@ -25,9 +25,16 @@ export interface ResolvedBox {
   text: ResolvedText;
 }
 
-export type Style = ReturnType<typeof createStyle>;
+/** createStyle 返回的三类取值器（isolatedDeclarations 不能推断含简写属性的对象字面量） */
+export interface Style {
+  text: (s?: TextStyle) => ResolvedText;
+  /** 连线 / path / 圆点颜色 */
+  line: (c?: Paint) => Themed;
+  brace: (c?: Paint) => Themed;
+  box: (where: string, base: BoxPreset, ...layers: BoxStyle[]) => ResolvedBox;
+}
 
-export function createStyle(spec: Pick<DiagramSpec, 'defaults' | 'presets'>) {
+export function createStyle(spec: Pick<DiagramSpec, 'defaults' | 'presets'>): Style {
   const d = spec.defaults ?? {};
   const user = spec.presets ?? {};
 
@@ -40,8 +47,8 @@ export function createStyle(spec: Pick<DiagramSpec, 'defaults' | 'presets'>) {
   });
 
   /** 连线 / path / 圆点 */
-  const line = (c?: Paint) => themed(c, d.lineColor ?? TEXT);
-  const brace = (c?: Paint) => themed(c, d.braceColor ?? d.lineColor ?? TEXT);
+  const line = (c?: Paint): Themed => themed(c, d.lineColor ?? TEXT);
+  const brace = (c?: Paint): Themed => themed(c, d.braceColor ?? d.lineColor ?? TEXT);
 
   const preset = (kind: string, where: string): BoxPreset => {
     const builtin = Object.hasOwn(BOX_PRESETS, kind) ? BOX_PRESETS[kind] : undefined;

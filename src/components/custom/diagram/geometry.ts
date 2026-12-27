@@ -23,10 +23,10 @@ import type {
 } from './types';
 
 // ───────── 小工具 ─────────
-export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+export const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
 
 /** 数字格式化：去掉浮点噪声（0.1+0.2 → 0.3） */
-export const fmt = (n: number) => +n.toFixed(3);
+export const fmt = (n: number): number => +n.toFixed(3);
 
 export function dashArray(dash: Dash | undefined): string | undefined {
   if (dash === undefined) return undefined;
@@ -118,9 +118,9 @@ export function buildEdge(points: Pt[], arrow: ArrowMode, sw: number): EdgeGeome
   return { strokes: [pts], heads };
 }
 
-export const pointsAttr = (pts: Pt[]) => pts.map((p) => `${fmt(p[0])},${fmt(p[1])}`).join(' ');
+export const pointsAttr = (pts: Pt[]): string => pts.map((p) => `${fmt(p[0])},${fmt(p[1])}`).join(' ');
 
-export const polylinePath = (pts: Pt[]) =>
+export const polylinePath = (pts: Pt[]): string =>
   pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${fmt(p[0])} ${fmt(p[1])}`).join(' ');
 
 // ───────── 大括号 ─────────

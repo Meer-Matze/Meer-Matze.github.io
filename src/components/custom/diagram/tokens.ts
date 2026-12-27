@@ -81,14 +81,25 @@ export const DEBUG_ANCHOR: Themed = {
 // ───────── 盒子预设 ─────────
 // 层叠顺序：BOX_BASE ← BOX_PRESETS[kind] ← 本图 presets[kind] ← 元素自身样式
 // 新增内置预设：只需在 BOX_PRESETS 里加一项，其余文件无需改动。
-export const BOX_BASE = {
+
+/** BOX_BASE 的字段必填版（层叠最底层默认值；BoxPreset 的字段全可选，直接标注会让 style.ts 里的 ?? 失效） */
+export interface BoxBase {
+  w: number;
+  h: number;
+  rx: number;
+  fill: Paint;
+  stroke: Paint;
+  strokeWidth: number;
+}
+
+export const BOX_BASE: BoxBase = {
   w: 88,
   h: 40,
   rx: 8,
   fill: BG,
   stroke: NEUTRAL_STROKE,
   strokeWidth: 2,
-} satisfies BoxPreset;
+};
 
 /** strip 的单元格默认直角（相邻单元格贴边时圆角不好看） */
 export const STRIP_BASE: BoxPreset = { rx: 0 };
