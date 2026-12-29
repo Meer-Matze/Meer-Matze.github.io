@@ -16,63 +16,71 @@ slug: csapp6
 import Diagram from '@/components/custom/diagram/Diagram.astro';
 export const CACHE = 'oklch(0.55 0.30 194)'
 export const BRACE = 'oklch(0.52 0.55 266)'
-export const rowTops = [87, 127, 197, 237, 337, 377];
-export const lineStrip = (y) => ({
-  at: [195, y], dir: 'h', cross: 26, gap: 15, rx: 2, stroke: CACHE,
-  cells: [{ size: 50, label: 'valid' }, { size: 60, label: 'tag' }, { size: 170, divide: 4, parts: ['0', '1', '···', 'B-1'] }],
+export const rowTops = [12, 52];
+export const lineStrip = (parent, dy, i) => ({
+  at: `${parent}.left@20,0;${parent}.top@0,${dy}`,
+  dir: 'h', cross: 26, gap: 15, rx: 2, stroke: CACHE,
+  cells: [
+    { size: 50, id: `valid${i}`, label: 'valid' },
+    { size: 60, id: `tag${i}`, label: 'tag' },
+    { size: 170, id: `data${i}`, divide: 4, parts: ['0', '1', '···', 'B-1'] },
+  ],
 });
-export const coreBoxes = (x0, s) => [
-  { at: [x0, 190], w: 190, h: 220, rx: 3, stroke: 'oklch(0.4 0.3 30)' },
-  { id: 'regs' + s, at: [x0 - 40, 110], w: 90, h: 30, label: 'Regs', rx: 2, stroke: 'orange' },
-  { id: 'l1d' + s, at: [x0 - 45, 180], w: 80, h: 50, label: 'L1\nd-cache', rx: 2, stroke: 'violet' },
-  { id: 'l1i' + s, at: [x0 + 45, 180], w: 80, h: 50, label: 'L1\ni-cache', rx: 2, stroke: 'violet' },
-  { id: 'l2' + s, at: [x0, 260], w: 170, h: 50, label: 'L2 cache', rx: 2, stroke: 'violet' },
+export const coreBoxes = (s, at, pivot = 'center') => [
+  { id: `core${s}`, at, pivot, w: 190, h: 220, rx: 3, stroke: 'oklch(0.4 0.3 30)' },
+  { id: `regs${s}`, at: `core${s}.center@-40,-80`, w: 90, h: 30, label: 'Regs', rx: 2, stroke: 'orange' },
+  { id: `l1d${s}`, at: `core${s}.center@-45,-10`, w: 80, h: 50, label: 'L1\nd-cache', rx: 2, stroke: 'violet' },
+  { id: `l1i${s}`, at: `core${s}.center@45,-10`, w: 80, h: 50, label: 'L1\ni-cache', rx: 2, stroke: 'violet' },
+  { id: `l2${s}`, at: `core${s}.center@0,70`, w: 170, h: 50, label: 'L2 cache', rx: 2, stroke: 'violet' },
 ];
-export const coreLines = (s, x0) => [
+export const coreLines = (s) => [
   { points: [`regs${s}.bottom@-5`, `l1d${s}.top`], color: 'teal', arrow: 'none' },
   { points: [`l1d${s}.bottom`, `l2${s}.top@-45`], color: 'teal', arrow: 'none' },
   { points: [`l1i${s}.bottom`, `l2${s}.top@45`], color: 'teal', arrow: 'none' },
-  { points: [`l2${s}.bottom`, `l3.top@${x0 - 260}`], color: 'teal', arrow: 'none' },
+  { points: [`l2${s}.bottom`, `l2${s}.bottom;l3.top`], color: 'teal', arrow: 'none' },
 ];
 
 export const hierarchyBraces = [
-  [75, 'CPU寄存器保存来自\n高速缓存存储器的字'],
-  [155, 'L1高速缓存保存取自\nL2高速缓存的高速缓存行'],
-  [235, 'L2高速缓存保存取自\nL3高速缓存的高速缓存行'],
-  [315, 'L3高速缓存保存取自\n磁盘的高速缓存行'],
-  [395, '主存保存取自\n本地磁盘的磁盘块'],
-  [475, '本地磁盘保存取自\n远程网络服务器上磁盘的文件'],
+  [-225, 'CPU寄存器保存来自\n高速缓存存储器的字'],
+  [-145, 'L1高速缓存保存取自\nL2高速缓存的高速缓存行'],
+  [-65, 'L2高速缓存保存取自\nL3高速缓存的高速缓存行'],
+  [15, 'L3高速缓存保存取自\n磁盘的高速缓存行'],
+  [95, '主存保存取自\n本地磁盘的磁盘块'],
+  [175, '本地磁盘保存取自\n远程网络服务器上磁盘的文件'],
 ];
 
 export const hierarchyTiers = [
-  [93.7, '寄存器'],
-  [153.7, 'L1高速缓存\n（SRAM）'],
-  [233.7, 'L2高速缓存\n（SRAM）'],
-  [313.7, 'L3高速缓存\n（SRAM）'],
-  [393.7, '主存\n（DRAM）'],
-  [473.7, '本地二级存储\n（本地磁盘）'],
-  [553.7, '远程二级存储\n（分布式文件系统、Web 服务器）'],
+  [-206.3, '寄存器'],
+  [-146.3, 'L1高速缓存\n（SRAM）'],
+  [-66.3, 'L2高速缓存\n（SRAM）'],
+  [13.7, 'L3高速缓存\n（SRAM）'],
+  [93.7, '主存\n（DRAM）'],
+  [173.7, '本地二级存储\n（本地磁盘）'],
+  [253.7, '远程二级存储\n（分布式文件系统、Web 服务器）'],
 ];
 
 export const hierarchyEdges = [
-  { points: [[30, 275], [30, 35]], color: 'oklch(0.78 0.34 188)', strokeWidth: 5 },
-  { points: [[30, 345], [30, 585]], color: 'oklch(0.78 0.34 188)', strokeWidth: 5 },
+  { points: ['origin.center@-470,-25', 'origin.center@-470,-265'], color: 'oklch(0.78 0.34 188)', strokeWidth: 5 },
+  { points: ['origin.center@-470,45', 'origin.center@-470,285'], color: 'oklch(0.78 0.34 188)', strokeWidth: 5 },
   { points: [
-    [420, 30], [119, 590], [721, 590], [420, 30],
-    [377, 110], [463, 110],
-    [506, 190], [334, 190],
-    [291, 270], [549, 270],
-    [592, 350], [248, 350],
-    [205, 430], [635, 430],
-    [678, 510], [162, 510],
+    'origin.center@-80,-270', 'origin.center@-381,290', 'origin.center@221,290', 'origin.center@-80,-270',
+    'origin.center@-123,-190', 'origin.center@-37,-190',
+    'origin.center@6,-110', 'origin.center@-166,-110',
+    'origin.center@-209,-30', 'origin.center@49,-30',
+    'origin.center@92,50', 'origin.center@-252,50',
+    'origin.center@-295,130', 'origin.center@135,130',
+    'origin.center@178,210', 'origin.center@-338,210',
   ], color: 'oklch(0.78 0.34 88)', arrow: 'none', strokeWidth: 4 },
 ];
 
 export const hierarchyTexts = [
-  { at: [75, 164.05], text: '更小\n\n更快\n\n（每字节）\n\n更贵的\n\n存储设备', fontSize: 17 },
-  { at: [75, 444.05], text: '更大\n\n更慢\n\n（每字节）\n\n更便宜的\n\n存储设备', fontSize: 17 },
-  ...['L0:', 'L1:', 'L2:', 'L3:', 'L4:', 'L5:', 'L6:'].map((t, i) => ({ at: [375 - 43 * i, 68.7 + 80 * i], text: t })),
-  ...hierarchyTiers.map(([y, t]) => ({ at: [420, y], text: t })),
+  { at: 'origin.center@-425,-135.95', text: '更小\n\n更快\n\n（每字节）\n\n更贵的\n\n存储设备', fontSize: 17 },
+  { at: 'origin.center@-425,144.05', text: '更大\n\n更慢\n\n（每字节）\n\n更便宜的\n\n存储设备', fontSize: 17 },
+  ...['L0:', 'L1:', 'L2:', 'L3:', 'L4:', 'L5:', 'L6:'].map((t, i) => ({
+    at: `origin.center@${-125 - 43 * i},${(-2313 + 800 * i) / 10}`,
+    text: t,
+  })),
+  ...hierarchyTiers.map(([dy, t]) => ({ at: `origin.center@-80,${dy}`, text: t })),
 ];
 
 存储器系统（memory system）是一个具有不同容量、成本和访问时间的存储设备的层次结构。CPU 寄存器保存着最常用的数据。靠近 CPU 的小的、快速的高速缓存存储器（cache memory）作为一部分存储在相对慢速的主存储器（main memory）中数据和指令的缓冲区域。主存缓存存储在容量较大的、慢速磁盘上的数据，而这些磁盘常常又作为存储在通过网络连接的其他机器的磁盘或磁带上的数据的缓冲区域。
@@ -348,7 +356,11 @@ int sumarraycols(int a[M][N]) {
 <Diagram width={1000} height={600} caption="存储器层次结构"
   defaults={{ font: 'serif', fontSize: 18, braceColor: BRACE }}
   edges={hierarchyEdges}
-  braces={hierarchyBraces.map(([y, label], i) => ({ from: [510 + 43 * i, y], to: [510 + 43 * i, y + 70], label }))}
+  braces={hierarchyBraces.map(([dy, label], i) => ({
+    from: `origin.center@${10 + 43 * i},${dy}`,
+    to: `origin.center@${10 + 43 * i},${dy + 70}`,
+    label,
+  }))}
   texts={hierarchyTexts}
 />
 
@@ -431,17 +443,26 @@ LRU 通常在组相联缓存中使用，能较好地利用时间局部性，但�
 <Diagram width={650} height={430} caption="高速缓存 (S, E, B, m) 的通用组织。"
   defaults={{ font: 'serif', fontSize: 16, braceColor: 'oklch(0.52 0.55 266)' }}
   boxes={[
-    ...[120, 230, 370].map((y) => ({ at: [350, y], w: 350, h: 90, rx: 4, stroke: 'oklch(0.68 0.36 237)', fill: 'oklch(0.78 0.34 230 / 0.1)' })),
-    ...rowTops.map(lineStrip),
+    ...[['set0', 'origin.center@25,-140'], ['set1', 'set0.bottom@0,20'], ['setS', 'set1.bottom@0,50']].map(([id, at]) => ({
+      id, at, pivot: 'top', w: 350, h: 90, rx: 4,
+      stroke: 'oklch(0.68 0.36 237)', fill: 'oklch(0.78 0.34 230 / 0.1)',
+    })),
+    ...['set0', 'set1', 'setS'].flatMap((p, k) =>
+      rowTops.map((dy, j) => lineStrip(p, dy, k * 2 + j)),
+    ),
   ]}
   braces={[
-    ...[[195, 245, '1位'], [260, 320, 't位'], [335, 505, 'B字节']].map(([x1, x2, label]) => ({ from: [x1, 65], to: [x2, 65], side: 'top', label, fontSize: 18 })),
-    { from: [540, 75], to: [540, 165], label: 'E行', fontSize: 18 },
-    { from: [90, 75], to: [90, 415], side: 'left', label: 'S组', fontSize: 18 },
+    { from: 'valid0.left;set0.top@0,-10', to: 'valid0.right;set0.top@0,-10', side: 'top', label: '1位', fontSize: 18 },
+    { from: 'tag0.left;set0.top@0,-10', to: 'tag0.right;set0.top@0,-10', side: 'top', label: 't位', fontSize: 18 },
+    { from: 'data0.left;set0.top@0,-10', to: 'data0.right;set0.top@0,-10', side: 'top', label: 'B字节', fontSize: 18 },
+    { from: 'set0.right@15,0;set0.top', to: 'set0.right@15,0;set0.bottom', label: 'E行', fontSize: 18 },
+    { from: 'set0.left@-85,0;set0.top', to: 'set0.left@-85,0;setS.bottom', side: 'left', label: 'S组', fontSize: 18 },
   ]}
   texts={[
-    ...[['set 0：', 145, 118.7], ['set 1：', 145, 228.7], ['set S-1：', 136, 368.7]].map(([t, x, y]) => ({ at: [x, y], text: t, fontSize: 18 })),
-    { at: [350, 299.5], text: '•\n•\n•', fontSize: 10 },
+    { at: 'set0.center@-205,-1.3', text: 'set 0：', fontSize: 18 },
+    { at: 'set1.center@-205,-1.3', text: 'set 1：', fontSize: 18 },
+    { at: 'setS.center@-214,-1.3', text: 'set S-1：', fontSize: 18 },
+    { at: 'set1.bottom@0,24.5', text: '•\n•\n•', fontSize: 10 },
   ]}
 />
 
@@ -450,11 +471,15 @@ LRU 通常在组相联缓存中使用，能较好地利用时间局部性，但�
 $m$ 位地址被划分为三个部分：
 
 <Diagram width={470} height={80} defaults={{ font: 'serif', fontSize: 16 }}
-  boxes={[{ at: [30, 30], dir: 'h', cross: 30, rx: 1, stroke: CACHE,
-    cells: [{ size: 140, label: 'tag' }, { size: 140, label: 'set index' }, { size: 140, label: 'block offset' }] }]}
+  boxes={[{ id: 'addr', at: 'origin.center@-205,-10', dir: 'h', cross: 30, rx: 1, stroke: CACHE,
+    cells: [
+      { id: 'tag', size: 140, label: 'tag' },
+      { id: 'setindex', size: 140, label: 'set index' },
+      { id: 'blockoffset', size: 140, label: 'block offset' },
+    ] }]}
   texts={[
-    ...[['t位', 100], ['s位', 240], ['b位', 380]].map(([t, x]) => ({ at: [x, 14.4], text: t })),
-    ...[['m-1', 30], ['0', 450]].map(([t, x]) => ({ at: [x, 68.4], text: t, font: 'math' })),
+    ...[['t位', 'tag'], ['s位', 'setindex'], ['b位', 'blockoffset']].map(([t, id]) => ({ at: `${id}.top@0,-15.6`, text: t })),
+    ...[['m-1', -210], ['0', 210]].map(([t, dx]) => ({ at: `addr.bottom@${dx},8.4`, text: t, font: 'math' })),
   ]}
 />
 
@@ -535,21 +560,27 @@ float dotprod(float x[8], float y[8]) {
 
 <Diagram width={520} height={500} caption="Intel Core i7 的高速缓存层次结构" defaults={{ font: 'serif', fontSize: 16 }}
   boxes={[
-    ...coreBoxes(120, 0),
-    ...coreBoxes(400, 3),
-    { id: 'l3', at: [260, 350], w: 340, h: 50, label: 'L3 cache', rx: 2, stroke: 'violet' },
-    { id: 'mem', at: [260, 440], w: 480, h: 50, label: 'Main memory', rx: 2, stroke: 'orange' },
+    ...coreBoxes(0, 'origin.center@-140,-60'),
+    ...coreBoxes(3, 'core0.right@90,0', 'left'),
+    { id: 'l3', at: 'origin.center@0,100', w: 340, h: 50, label: 'L3 cache', rx: 2, stroke: 'violet' },
+    { id: 'mem', at: 'l3.bottom@0,40', pivot: 'top', w: 480, h: 50, label: 'Main memory', rx: 2, stroke: 'orange' },
   ]}
   edges={[
-    ...coreLines(0, 120),
-    ...coreLines(3, 400),
+    ...coreLines(0),
+    ...coreLines(3),
     { points: ['l3.bottom', 'mem.top'], color: 'teal', arrow: 'none' },
-    { points: [[10, 40], [10, 390], [510, 390], [510, 40], [10, 40]], color: 'oklch(0.5 0.3 125 /.7)', strokeWidth: 2, arrow: 'none' },
+    { points: [
+      'core0.left@-15,0;core0.top@0,-40',
+      'core0.left@-15,0;l3.bottom@0,15',
+      'core3.right@15,0;l3.bottom@0,15',
+      'core3.right@15,0;core0.top@0,-40',
+      'core0.left@-15,0;core0.top@0,-40',
+    ], color: 'oklch(0.5 0.3 125 /.7)', strokeWidth: 2, arrow: 'none' },
   ]}
   texts={[
-    { at: [60, 23.7], text: 'CPU Package', fontSize: 18 },
-    ...[['Core 0', 50], ['Core 3', 330]].map(([t, x]) => ({ at: [x, 69.05], text: t, fontSize: 17 })),
-    { at: [260, 183], text: '...', fontSize: 20 },
+    { at: 'core0.left@35,0;core0.top@0,-56.3', text: 'CPU Package', fontSize: 18 },
+    ...[['Core 0', 'core0'], ['Core 3', 'core3']].map(([t, id]) => ({ at: `${id}.top@-70,-10.95`, text: t, fontSize: 17 })),
+    { at: 'origin.center@0,-67', text: '...', fontSize: 20 },
   ]}
 />
 

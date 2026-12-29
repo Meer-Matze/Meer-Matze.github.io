@@ -17,6 +17,7 @@ import Diagram from '@/components/custom/diagram/Diagram.astro';
 
 export const TINT = 'oklch(0.30 0.8 225 / .25)'
 export const BRACE = 'oklch(0.52 0.55 266)'
+export const originAt = (x, y, w, h) => `origin.center@${x - w / 2},${y - h / 2}`
 
 export const hierarchyBraces = [
   [75, 'CPU寄存器保存来自\n高速缓存存储器的字'],
@@ -37,24 +38,30 @@ export const hierarchyTiers = [
 ];
 
 export const hierarchyEdges = [
-  { points: [[30, 275], [30, 35]], color: 'oklch(0.78 0.34 188)', strokeWidth: 5 },
-  { points: [[30, 345], [30, 585]], color: 'oklch(0.78 0.34 188)', strokeWidth: 5 },
+  { points: ['origin.center@-470,-25', 'origin.center@-470,-265'], color: 'oklch(0.78 0.34 188)', strokeWidth: 5 },
+  { points: ['origin.center@-470,45', 'origin.center@-470,285'], color: 'oklch(0.78 0.34 188)', strokeWidth: 5 },
   { points: [
-    [420, 30], [119, 590], [721, 590], [420, 30],
-    [377, 110], [463, 110],
-    [506, 190], [334, 190],
-    [291, 270], [549, 270],
-    [592, 350], [248, 350],
-    [205, 430], [635, 430],
-    [678, 510], [162, 510],
+    'origin.center@-80,-270', 'origin.center@-381,290', 'origin.center@221,290', 'origin.center@-80,-270',
+    'origin.center@-123,-190', 'origin.center@-37,-190',
+    'origin.center@6,-110', 'origin.center@-166,-110',
+    'origin.center@-209,-30', 'origin.center@49,-30',
+    'origin.center@92,50', 'origin.center@-252,50',
+    'origin.center@-295,130', 'origin.center@135,130',
+    'origin.center@178,210', 'origin.center@-338,210',
   ], color: 'oklch(0.78 0.34 88)', arrow: 'none', strokeWidth: 4 },
 ];
 
 export const hierarchyTexts = [
-  { at: [75, 164.05], text: '更小\n\n更快\n\n（每字节）\n\n更贵的\n\n存储设备', fontSize: 17 },
-  { at: [75, 444.05], text: '更大\n\n更慢\n\n（每字节）\n\n更便宜的\n\n存储设备', fontSize: 17 },
-  ...['L0:', 'L1:', 'L2:', 'L3:', 'L4:', 'L5:', 'L6:'].map((t, i) => ({ at: [375 - 43 * i, 68.7 + 80 * i], text: t })),
-  ...hierarchyTiers.map(([y, t]) => ({ at: [420, y], text: t })),
+  { at: 'origin.center@-425,-135.95', text: '更小\n\n更快\n\n（每字节）\n\n更贵的\n\n存储设备', fontSize: 17 },
+  { at: 'origin.center@-425,144.05', text: '更大\n\n更慢\n\n（每字节）\n\n更便宜的\n\n存储设备', fontSize: 17 },
+  ...['L0:', 'L1:', 'L2:', 'L3:', 'L4:', 'L5:', 'L6:'].map((t, i) => ({
+    at: `origin.center@${[-125, -168, -211, -254, -297, -340, -383][i]},${[-231.3, -151.3, -71.3, 8.7, 88.7, 168.7, 248.7][i]}`,
+    text: t,
+  })),
+  ...hierarchyTiers.map(([, t], i) => ({
+    at: `origin.center@-80,${[-206.3, -146.3, -66.3, 13.7, 93.7, 173.7, 253.7][i]}`,
+    text: t,
+  })),
 ];
 
 export const rowTops = [87, 127, 197, 237, 337, 377];
@@ -63,12 +70,12 @@ export const lineStrip = (y) => ({
   cells: [{ size: 50, label: 'valid' }, { size: 60, label: 'tag' }, { size: 170, divide: 4, parts: ['0', '1', '···', 'B-1'] }],
 });
 
-export const coreBoxes = (x0, s) => [
-  { at: [x0, 190], w: 190, h: 220, rx: 3, stroke: 'oklch(0.4 0.3 30)' },
-  { id: 'regs' + s, at: [x0 - 40, 110], w: 90, h: 30, label: 'Regs', rx: 2, stroke: 'orange' },
-  { id: 'l1d' + s, at: [x0 - 45, 180], w: 80, h: 50, label: 'L1\nd-cache', rx: 2, stroke: 'violet' },
-  { id: 'l1i' + s, at: [x0 + 45, 180], w: 80, h: 50, label: 'L1\ni-cache', rx: 2, stroke: 'violet' },
-  { id: 'l2' + s, at: [x0, 260], w: 170, h: 50, label: 'L2 cache', rx: 2, stroke: 'violet' },
+export const coreBoxes = (x0, s, w = 520, h = 500) => [
+  { id: 'cpu' + s, at: originAt(x0, 190, w, h), w: 190, h: 220, rx: 3, stroke: 'oklch(0.4 0.3 30)' },
+  { id: 'regs' + s, at: `cpu${s}.center@-40,-80`, w: 90, h: 30, label: 'Regs', rx: 2, stroke: 'orange' },
+  { id: 'l1d' + s, at: `cpu${s}.center@-45,-10`, w: 80, h: 50, label: 'L1\nd-cache', rx: 2, stroke: 'violet' },
+  { id: 'l1i' + s, at: `cpu${s}.center@45,-10`, w: 80, h: 50, label: 'L1\ni-cache', rx: 2, stroke: 'violet' },
+  { id: 'l2' + s, at: `cpu${s}.center@0,70`, w: 170, h: 50, label: 'L2 cache', rx: 2, stroke: 'violet' },
 ];
 export const coreLines = (s, x0) => [
   { points: [`regs${s}.bottom@-5`, `l1d${s}.top`], color: 'teal', arrow: 'none' },
@@ -78,56 +85,56 @@ export const coreLines = (s, x0) => [
 ];
 
 export const HW_TINT = 'oklch(0.75 0.56 220 /.25)';
-export const hwBoxes = (hl = []) => [
-  { at: [200, 175], w: 300, h: 250, rx: 2, stroke: 'amber' },
-  { id: 'pc', at: [105, 130], w: 75, h: 30, rx: 2, label: 'P  C', stroke: 'lime', fontSize: 18 },
-  { id: 'regfile', at: [195, 130], w: 74, h: 80, rx: 1, stroke: 'orange' },
-  { id: 'alu', at: [310, 130], w: 60, h: 110, rx: 2, label: 'ALU', stroke: 'green', fontSize: 17 },
-  { id: 'busif', at: [160, 250], w: 180, h: 60, rx: 2, label: '总线接口', stroke: 'cyan', fontSize: 16 },
-  { id: 'iob', at: [450, 250], w: 100, h: 60, rx: 2, label: 'I/O桥', stroke: 'oklch(0.60 0.20 180)', fontSize: 16 },
-  { id: 'mem', at: [685, 250], w: 90, h: 90, rx: 2, label: '主存储器', stroke: 'orange', fontSize: 16 },
-  { id: 'usb', at: [160, 440], w: 120, h: 60, rx: 2, label: 'USB\n控制器', stroke: 'indigo', fontSize: 16 },
-  { id: 'gfx', at: [330, 440], w: 140, h: 60, rx: 2, label: '图形适配器', stroke: 'indigo', fontSize: 16 },
-  { id: 'diskctl', at: [555, 440], w: 140, h: 60, rx: 2, label: '磁盘控制器', stroke: 'indigo', fontSize: 16 },
-  { at: [634.5, 320], dir: 'h', cross: 40, gap: 12, rx: 1, stroke: 'oklch(0.60 0.25 265)', cells: [{ size: 13 }, { size: 13 }, { size: 13 }] },
-  { id: 'disk', at: [555, 535], w: 70, h: 70, rx: 20, label: '磁盘', stroke: 'orange', fontSize: 16 },
+export const hwBoxes = (hl = [], w = 800, h = 580) => [
+  { id: 'cpu', at: originAt(200, 175, w, h), w: 300, h: 250, rx: 2, stroke: 'amber' },
+  { id: 'pc', at: 'cpu.center@-95,-45', w: 75, h: 30, rx: 2, label: 'P  C', stroke: 'lime', fontSize: 18 },
+  { id: 'regfile', at: 'cpu.center@-5,-45', w: 74, h: 80, rx: 1, stroke: 'orange' },
+  { id: 'alu', at: 'cpu.center@110,-45', w: 60, h: 110, rx: 2, label: 'ALU', stroke: 'green', fontSize: 17 },
+  { id: 'busif', at: 'cpu.center@-40,75', w: 180, h: 60, rx: 2, label: '总线接口', stroke: 'cyan', fontSize: 16 },
+  { id: 'iob', at: originAt(450, 250, w, h), w: 100, h: 60, rx: 2, label: 'I/O桥', stroke: 'oklch(0.60 0.20 180)', fontSize: 16 },
+  { id: 'mem', at: 'iob.center@235,0', w: 90, h: 90, rx: 2, label: '主存储器', stroke: 'orange', fontSize: 16 },
+  { id: 'usb', at: originAt(160, 440, w, h), w: 120, h: 60, rx: 2, label: 'USB\n控制器', stroke: 'indigo', fontSize: 16 },
+  { id: 'gfx', at: 'usb.center@170,0', w: 140, h: 60, rx: 2, label: '图形适配器', stroke: 'indigo', fontSize: 16 },
+  { id: 'diskctl', at: 'gfx.center@225,0', w: 140, h: 60, rx: 2, label: '磁盘控制器', stroke: 'indigo', fontSize: 16 },
+  { id: 'slots', at: originAt(634.5, 320, w, h), dir: 'h', cross: 40, gap: 12, rx: 1, stroke: 'oklch(0.60 0.25 265)', cells: [{ id: 'slot0', size: 13 }, { id: 'slot1', size: 13 }, { id: 'slot2', size: 13 }] },
+  { id: 'disk', at: 'diskctl.bottom@0,65', w: 70, h: 70, rx: 20, label: '磁盘', stroke: 'orange', fontSize: 16 },
 ].map((b) => (hl.includes(b.id) ? { ...b, fill: HW_TINT } : b));
 export const hwBuses = [
   { points: ['regfile.right@-15', 'alu.left@-15'], color: 'teal', strokeWidth: 5 },
   { points: ['alu.left@15', 'regfile.right@15'], color: 'teal', strokeWidth: 5 },
-  { points: [[195, 180], 'busif.top@35'], color: 'teal', strokeWidth: 5 },
-  { points: [[195, 200], 'regfile.bottom'], color: 'teal', strokeWidth: 5 },
-  { points: [[340, 250], 'iob.left'], color: 'teal', strokeWidth: 11 },
-  { points: [[345, 250], 'busif.right'], color: 'teal', strokeWidth: 11 },
-  { points: [[550, 250], 'mem.left'], color: 'teal', strokeWidth: 11 },
-  { points: [[555, 250], 'iob.right'], color: 'teal', strokeWidth: 11 },
-  { points: [[450, 340], [50, 340]], color: 'teal', strokeWidth: 8 },
-  { points: [[445, 340], [634, 340]], color: 'teal', arrow: 'none', strokeWidth: 8 },
-  { points: [[648, 340], [659, 340]], color: 'teal', arrow: 'none', strokeWidth: 8 },
-  { points: [[673, 340], [684, 340]], color: 'teal', arrow: 'none', strokeWidth: 8 },
-  { points: [[698, 340], [750, 340]], color: 'teal', strokeWidth: 8 },
-  { points: [[450, 340], 'iob.bottom'], color: 'teal', strokeWidth: 9 },
-  { points: [[160, 340], 'usb.top'], color: 'teal', strokeWidth: 7 },
-  { points: [[330, 340], 'gfx.top'], color: 'teal', strokeWidth: 7 },
-  { points: [[555, 340], 'diskctl.top'], color: 'teal', strokeWidth: 7 },
-  { points: [[555, 480], 'disk.top'], color: 'teal', strokeWidth: 3 },
-  { points: [[555, 485], 'diskctl.bottom'], color: 'teal', strokeWidth: 3 },
-  { points: [[120, 500], 'usb.bottom@-40'], color: 'orange', strokeWidth: 3 },
-  { points: [[200, 500], 'usb.bottom@40'], color: 'orange', strokeWidth: 3 },
-  { points: [[400, 190], [335, 243]], color: 'orange', strokeWidth: 3 },
-  { points: [[570, 190], [570, 243]], color: 'orange', strokeWidth: 3 },
-  { points: [[158, 106], [232, 106], [232, 122], [158, 122], [158, 138], [232, 138], [232, 154], [158, 154]], color: 'orange', arrow: 'none', strokeWidth: 1.5 },
+  { points: ['regfile.bottom@0,10', 'busif.top@35'], color: 'teal', strokeWidth: 5 },
+  { points: ['regfile.bottom@0,30', 'regfile.bottom'], color: 'teal', strokeWidth: 5 },
+  { points: ['cpu.right@-10,75', 'iob.left'], color: 'teal', strokeWidth: 11 },
+  { points: ['cpu.right@-5,75', 'busif.right'], color: 'teal', strokeWidth: 11 },
+  { points: ['iob.right@50,0', 'mem.left'], color: 'teal', strokeWidth: 11 },
+  { points: ['iob.right@55,0', 'iob.right'], color: 'teal', strokeWidth: 11 },
+  { points: ['iob.bottom@0,60', 'cpu.left@0,165'], color: 'teal', strokeWidth: 8 },
+  { points: ['iob.bottom@-5,60', 'slots.left@-0.5,0'], color: 'teal', arrow: 'none', strokeWidth: 8 },
+  { points: ['slot0.right@0.5,0', 'slot1.left@-0.5,0'], color: 'teal', arrow: 'none', strokeWidth: 8 },
+  { points: ['slot1.right@0.5,0', 'slot2.left@-0.5,0'], color: 'teal', arrow: 'none', strokeWidth: 8 },
+  { points: ['slot2.right@0.5,0', [750, 340]], color: 'teal', strokeWidth: 8 },
+  { points: ['iob.bottom@0,60', 'iob.bottom'], color: 'teal', strokeWidth: 9 },
+  { points: ['usb.top@0,-70', 'usb.top'], color: 'teal', strokeWidth: 7 },
+  { points: ['gfx.top@0,-70', 'gfx.top'], color: 'teal', strokeWidth: 7 },
+  { points: ['diskctl.top@0,-70', 'diskctl.top'], color: 'teal', strokeWidth: 7 },
+  { points: ['diskctl.bottom@0,10', 'disk.top'], color: 'teal', strokeWidth: 3 },
+  { points: ['diskctl.bottom@0,15', 'diskctl.bottom'], color: 'teal', strokeWidth: 3 },
+  { points: ['usb.bottom@-40,30', 'usb.bottom@-40'], color: 'orange', strokeWidth: 3 },
+  { points: ['usb.bottom@40,30', 'usb.bottom@40'], color: 'orange', strokeWidth: 3 },
+  { points: ['sysBusText.center@0,15.6', [335, 243]], color: 'orange', strokeWidth: 3 },
+  { points: ['memBusText.center@0,15.6', [570, 243]], color: 'orange', strokeWidth: 3 },
+  { points: ['regfile.left@-24', 'regfile.right@-24', 'regfile.right@-8', 'regfile.left@-8', 'regfile.left@8', 'regfile.right@8', 'regfile.right@24', 'regfile.left@24'], color: 'orange', arrow: 'none', strokeWidth: 1.5 },
 ];
 export const hwTexts = [
-  { at: [60, 38.7], text: 'CPU', fontSize: 18 },
-  { at: [195, 74.4], text: '寄存器文件' },
-  { at: [120, 508.7], text: '鼠标' },
-  { at: [200, 508.7], text: '键盘' },
-  { at: [330, 508.7], text: '显示器' },
-  { at: [400, 174.4], text: '系统总线' },
-  { at: [570, 174.4], text: '内存总线' },
-  { at: [660, 538.7], text: '存储在磁盘上的\nhello可执行文件' },
-  { at: [680, 394.4], text: '扩展槽，留待\n网络适配器一\n类的设备使用' },
+  { at: 'cpu.top@-140,-11.3', text: 'CPU', fontSize: 18 },
+  { at: 'regfile.top@0,-15.6', text: '寄存器文件' },
+  { at: 'usb.bottom@-40,38.7', text: '鼠标' },
+  { at: 'usb.bottom@40,38.7', text: '键盘' },
+  { at: 'gfx.bottom@0,38.7', text: '显示器' },
+  { id: 'sysBusText', at: [400, 174.4], text: '系统总线' },
+  { id: 'memBusText', at: [570, 174.4], text: '内存总线' },
+  { at: 'disk.center@105,3.7', text: '存储在磁盘上的\nhello可执行文件' },
+  { at: 'slots.bottom@14,34.4', text: '扩展槽，留待\n网络适配器一\n类的设备使用' },
 ];
 
 
@@ -258,8 +265,8 @@ I/O（input/output）设备是系统与外部世界的联系通道，常见的�
 尽管封装不同，两者的功能都是在 I/O 总线和 I/O 设备之间传递信息。
 
 <Diagram width={800} height={580} caption="一个典型系统的硬件组成" defaults={{ font: 'serif', fontSize: 16 }}
-  boxes={hwBoxes()}
-  edges={[...hwBuses, { points: ['gfx.bottom', [330, 500]], color: 'orange', strokeWidth: 3 }]}
+  boxes={hwBoxes([], 800, 580)}
+  edges={[...hwBuses, { points: ['gfx.bottom', 'gfx.bottom@0,30'], color: 'orange', strokeWidth: 3 }]}
   texts={hwTexts}
 />
 
@@ -303,15 +310,15 @@ CPU 在指令的要求下可能会执行这些操作：
 2. 用户键入 `./hello` 并回车，shell 将字符读入寄存器再存入内存
 
 <Diagram width={800} height={580} caption="从键盘上读取 hello 命令" defaults={{ font: 'serif', fontSize: 16 }}
-  boxes={hwBoxes(['regfile', 'busif', 'iob', 'mem', 'usb'])}
+  boxes={hwBoxes(['regfile', 'busif', 'iob', 'mem', 'usb'], 800, 580)}
   edges={[
     ...hwBuses,
-    { points: ['gfx.bottom', [330, 500]], color: 'orange', strokeWidth: 3 },
-    { points: ['usb.top', [160, 340], [450, 340], [450, 270], [165, 270], [165, 263]], color: 'pink', arrow: 'none', strokeWidth: 4 },
-    { points: [[165, 235], 'regfile.bottom@-30'], color: 'pink', strokeWidth: 4 },
-    { points: ['regfile.bottom@30', [225, 230], 'mem.left@-20'], color: 'pink', arrow: 'none', strokeWidth: 4 },
+    { points: ['gfx.bottom', 'gfx.bottom@0,30'], color: 'orange', strokeWidth: 3 },
+    { points: ['usb.top', 'usb.top@0,-70', 'iob.bottom@0,60', 'iob.center@0,20', 'busif.center@5,20', 'busif.center@5,13'], color: 'pink', arrow: 'none', strokeWidth: 4 },
+    { points: ['busif.center@5,-15', 'regfile.bottom@-30'], color: 'pink', strokeWidth: 4 },
+    { points: ['regfile.bottom@30', 'regfile.bottom@30,60', 'mem.left@-20'], color: 'pink', arrow: 'none', strokeWidth: 4 },
   ]}
-  texts={[...hwTexts, { at: [200, 528.7], text: '输入"hello"', textColor: 'oklch(0.6 0.4 185)' }]}
+  texts={[...hwTexts, { at: 'usb.bottom@40,58.7', text: '输入"hello"', textColor: 'oklch(0.6 0.4 185)' }]}
 />
 
 3. shell 执行一系列指令加载可执行的 `hello` 文件，把 `hello` 目标文件中的代码和数据从磁盘复制到主存
@@ -319,12 +326,12 @@ CPU 在指令的要求下可能会执行这些操作：
    - 利用**直接存储器存取**（DMA，第六章讨论），数据可以不通过处理器直接从磁盘到达主存。
 
 <Diagram width={800} height={580} caption="从磁盘加载可执行文件到主存" defaults={{ font: 'serif', fontSize: 16 }}
-  boxes={hwBoxes(['iob', 'mem', 'diskctl', 'disk'])}
+  boxes={hwBoxes(['iob', 'mem', 'diskctl', 'disk'], 800, 580)}
   edges={[
     ...hwBuses,
-    { points: ['gfx.bottom', [330, 500]], color: 'orange', strokeWidth: 3 },
-    { points: ['diskctl.top', [555, 340], [450, 340], [450, 265]], color: 'pink', arrow: 'none', strokeWidth: 4 },
-    { points: [[480, 250], 'mem.left'], color: 'pink', strokeWidth: 4 },
+    { points: ['gfx.bottom', 'gfx.bottom@0,30'], color: 'orange', strokeWidth: 3 },
+    { points: ['diskctl.top', 'diskctl.top@0,-70', 'iob.bottom@0,60', 'iob.center@0,15'], color: 'pink', arrow: 'none', strokeWidth: 4 },
+    { points: ['iob.right@-20,0', 'mem.left'], color: 'pink', strokeWidth: 4 },
   ]}
   texts={hwTexts}
 />
@@ -333,15 +340,15 @@ CPU 在指令的要求下可能会执行这些操作：
    - 这些指令把 `"hello, world\n"` 字符串中的字节从主存复制到寄存器文件，再从寄存器文件复制到显示设备，最终显示在屏幕上。
 
 <Diagram width={800} height={580} caption="将输出字符串从存储器写到显示器" defaults={{ font: 'serif', fontSize: 16 }}
-  boxes={hwBoxes(['regfile', 'busif', 'iob', 'mem', 'gfx'])}
+  boxes={hwBoxes(['regfile', 'busif', 'iob', 'mem', 'gfx'], 800, 580)}
   edges={[
     ...hwBuses,
-    { points: ['mem.left', [640, 230], [225, 230], 'regfile.bottom@30'], color: 'pink', strokeWidth: 4 },
-    { points: ['regfile.bottom@-30', [165, 237]], color: 'pink', arrow: 'none', strokeWidth: 4 },
-    { points: [[165, 261], [165, 270], [450, 270], [450, 340], [330, 340], [330, 425]], color: 'pink', arrow: 'none', strokeWidth: 4 },
-    { points: [[330, 455], [330, 500]], color: 'pink', strokeWidth: 4 },
+    { points: ['mem.left', 'mem.left@-20', 'regfile.bottom@30,60', 'regfile.bottom@30'], color: 'pink', strokeWidth: 4 },
+    { points: ['regfile.bottom@-30', 'regfile.bottom@-30,67'], color: 'pink', arrow: 'none', strokeWidth: 4 },
+    { points: ['busif.center@5,11', 'busif.center@5,20', 'iob.center@0,20', 'iob.bottom@0,60', 'gfx.top@0,-70', 'gfx.top@0,15'], color: 'pink', arrow: 'none', strokeWidth: 4 },
+    { points: ['gfx.bottom@0,-15', 'gfx.bottom@0,30'], color: 'pink', strokeWidth: 4 },
   ]}
-  texts={[...hwTexts, { at: [330, 528.7], text: 'hello, world\n', textColor: 'oklch(0.8 0.2 85)' }]}
+  texts={[...hwTexts, { at: 'gfx.bottom@0,58.7', text: 'hello, world\n', textColor: 'oklch(0.8 0.2 85)' }]}
 />
 
 ## 1.4 高速缓存至关重要
@@ -378,7 +385,7 @@ L1 和 L2 高速缓存用**静态随机访问存储器**（SRAM）技术实现�
 <Diagram width={1000} height={600} caption="一个存储器层次结构的示例"
   defaults={{ font: 'serif', fontSize: 18, braceColor: BRACE }}
   edges={hierarchyEdges}
-  braces={hierarchyBraces.map(([y, label], i) => ({ from: [510 + 43 * i, y], to: [510 + 43 * i, y + 70], label }))}
+  braces={hierarchyBraces.map(([y, label], i) => ({ from: `origin.center@${10 + 43 * i},${y - 300}`, to: `origin.center@${10 + 43 * i},${y - 230}`, label }))}
   texts={hierarchyTexts}
 />
 
@@ -407,15 +414,21 @@ shell 加载和运行 hello 程序，以及 hello 程序输出消息时，都没
 操作系统通过**进程**、**虚拟内存**、**文件**这三个基本抽象概念实现这两个功能。如图所示，文件是对 I/O 设备的抽象，虚拟内存是对主存和磁盘 I/O 设备的抽象，进程是对处理器、主存和 I/O 设备的抽象。
 
 <Diagram width={800} height={350} caption="操作系统提供的抽象表示" defaults={{ font: 'serif', fontSize: 18, lineColor: BRACE }}
-  boxes={[['处理器', 175], ['主存', 400], ['I/O 设备', 625]]
-    .map(([l, x]) => ({ at: [x, 300], w: 225, h: 60, rx: 2, label: l, stroke: 'amber' }))}
+  boxes={[
+    ['处理器', 'proc', 'origin.center@-225,125'],
+    ['主存', 'mem', 'proc.center@225,0'],
+    ['I/O 设备', 'io', 'mem.center@225,0'],
+  ].map(([l, id, at]) => ({ id, at, w: 225, h: 60, rx: 2, label: l, stroke: 'amber' }))}
   edges={[
-    { points: [[62.5, 60], [62.5, 265]], arrow: 'none', dash: 11.2 },
-    { points: [[287.5, 160], [287.5, 265]], arrow: 'none', dash: 11.2 },
-    { points: [[737.5, 60], [737.5, 238]], arrow: 'none', dash: 11.2 },
+    { points: ['proc.left@-240', 'proc.left@-35'], arrow: 'none', dash: 11.2 },
+    { points: ['mem.left@-140', 'mem.left@-35'], arrow: 'none', dash: 11.2 },
+    { points: ['io.right@-240', 'io.right@-62'], arrow: 'none', dash: 11.2 },
   ]}
-  braces={[['进程', 62.5, 55], ['虚拟内存', 287.5, 155], ['文件', 512.5, 255]]
-    .map(([label, x1, y]) => ({ from: [x1, y], to: [737.5, y], side: 'top', label }))}
+  braces={[
+    ['进程', 'proc.left@-245', 'io.right@-245'],
+    ['虚拟内存', 'mem.left@-145', 'io.right@-145'],
+    ['文件', 'io.left@-45', 'io.right@-45'],
+  ].map(([label, from, to]) => ({ from, to, side: 'top', label }))}
 />
 
 > [!note] Unix、POSIX 和标准 Unix 规范
@@ -450,20 +463,20 @@ hello 这样的程序运行时，操作系统提供一种假象，好像系统�
 
 <Diagram width={800} height={300} caption="进程的上下文切换" defaults={{ font: 'serif', fontSize: 18, braceColor: BRACE }}
   edges={[
-    ...[60, 100, 140, 180, 220, 260].map((y) => ({ points: [[230, y], [620, y]], color: 'oklch(0.67 0.25 236 /.53)', arrow: 'none', strokeWidth: 1.5 })),
-    { points: [[400, 20], [400, 285]], color: 'oklch(0.58 0.45 252 /.93)', arrow: 'none', strokeWidth: 2, dash: 11.52 },
-    { points: [[50, 60], [50, 260]], color: 'oklch(0.68 0.45 200)', strokeWidth: 3 },
-    ...[100, 180, 220].map((y) => ({ points: [[200, y], [228, y]], color: 'oklch(0.64 0.45 270)', strokeWidth: 2.5, dash: 8 })),
-    { points: [[330, 60], [330, 100], [460, 140], [460, 180], [330, 220], [330, 260]], color: 'pink', strokeWidth: 3, arrow: 'each' },
+    ...[60, 100, 140, 180, 220, 260].map((y) => ({ points: [`origin.center@-170,${y - 150}`, `origin.center@220,${y - 150}`], color: 'oklch(0.67 0.25 236 /.53)', arrow: 'none', strokeWidth: 1.5 })),
+    { points: ['origin.center@0,-130', 'origin.center@0,135'], color: 'oklch(0.58 0.45 252 /.93)', arrow: 'none', strokeWidth: 2, dash: 11.52 },
+    { points: ['origin.center@-350,-90', 'origin.center@-350,110'], color: 'oklch(0.68 0.45 200)', strokeWidth: 3 },
+    ...[100, 180, 220].map((y) => ({ points: [`origin.center@-200,${y - 150}`, `origin.center@-172,${y - 150}`], color: 'oklch(0.64 0.45 270)', strokeWidth: 2.5, dash: 8 })),
+    { points: ['origin.center@-70,-90', 'origin.center@-70,-50', 'origin.center@60,-10', 'origin.center@60,30', 'origin.center@-70,70', 'origin.center@-70,110'], color: 'pink', strokeWidth: 3, arrow: 'each' },
   ]}
-  braces={[[100, 140], [180, 220]].map(([y1, y2]) => ({ from: [630, y1], to: [630, y2], side: 'right', label: '上下文切换' }))}
+  braces={[[100, 140], [180, 220]].map(([y1, y2]) => ({ from: `origin.center@230,${y1 - 150}`, to: `origin.center@230,${y2 - 150}`, side: 'right', label: '上下文切换' }))}
   texts={[
-    { at: [50, 38.7], text: '时间' },
-    ...[['进程A', 330], ['进程B', 460]].map(([t, x]) => ({ at: [x, 33.7], text: t })),
-    { at: [180, 99.4], text: 'read', fontSize: 16 },
-    { at: [165, 179.4], text: '磁盘中断', fontSize: 16 },
-    { at: [160, 218.4], text: '从read返回', fontSize: 16 },
-    ...['用户代码', '内核代码', '用户代码', '内核代码', '用户代码'].map((t, i) => ({ at: [560, 79.4 + 40 * i], text: t, fontSize: 16 })),
+    { at: 'origin.center@-350,-111.3', text: '时间' },
+    ...[['进程A', 330], ['进程B', 460]].map(([t, x]) => ({ at: `origin.center@${x - 400},-116.3`, text: t })),
+    { at: 'origin.center@-220,-50.6', text: 'read', fontSize: 16 },
+    { at: 'origin.center@-235,29.4', text: '磁盘中断', fontSize: 16 },
+    { at: 'origin.center@-240,68.4', text: '从read返回', fontSize: 16 },
+    ...['用户代码', '内核代码', '用户代码', '内核代码', '用户代码'].map((t, i) => ({ at: `origin.center@160,${[-70.6, -30.6, 9.4, 49.4, 89.4][i]}`, text: t, fontSize: 16 })),
   ]}
 />
 
@@ -484,11 +497,11 @@ hello 这样的程序运行时，操作系统提供一种假象，好像系统�
 **虚拟内存**是一个抽象概念，为每个进程提供假象——好像每个进程都独占使用主存。每个进程看到的内存是一致的，称为**虚拟地址空间**。在 Linux 中，地址空间最上面的区域保留给操作系统的代码和数据（对所有进程都一样），底部区域存放用户进程定义的代码和数据（地址从下往上增大）。
 
 <Diagram width={800} height={540} caption="进程的虚拟地址空间" defaults={{ font: 'serif', fontSize: 18 }}
-  boxes={[{ at: [210, 20], cross: 380, stroke: 'violet', cells: [
-    { size: 40, label: '内核虚拟内存' },
+  boxes={[{ id: 'vas', at: 'origin.center@-190,-250', cross: 380, stroke: 'violet', cells: [
+    { id: 'kernel', size: 40, label: '内核虚拟内存' },
     { size: 60, id: 'stack', label: '用户栈\n（运行时创建）' },
     { size: 70, fill: TINT },
-    { size: 60, label: '共享库的内存映射区域' },
+    { id: 'shlib', size: 60, label: '共享库的内存映射区域' },
     { size: 80, fill: TINT },
     { size: 60, id: 'heap', label: '运行时堆<br>（malloc分配的）' },
     { size: 45, label: '读/写数据' },
@@ -496,18 +509,18 @@ hello 这样的程序运行时，操作系统提供一种假象，好像系统�
     { size: 40, fill: TINT },
   ] }]}
   edges={[
-    { points: [[180, 480], 'text.bottom@-190'], color: 'rose' },
-    { points: [[400, 120], [400, 145]], color: 'violet' },
-    { points: [[400, 190], [400, 165]], color: 'violet' },
-    { points: [[400, 330], [400, 295]], color: 'violet' },
-    { points: [[610, 57], [610, 23]], color: 'orange', strokeWidth: 2.5 },
+    { points: ['text.bottom@-220', 'text.bottom@-190'], color: 'rose' },
+    { points: ['stack.bottom', 'stack.bottom@0,25'], color: 'violet' },
+    { points: ['shlib.top', 'shlib.top@0,-25'], color: 'violet' },
+    { points: ['heap.top', 'heap.top@0,-35'], color: 'violet' },
+    { points: ['kernel.right@20,17', 'kernel.right@20,-17'], color: 'orange', strokeWidth: 2.5 },
   ]}
-  braces={[{ from: [600, 392], to: [600, 477], color: 'orange', label: '从 hello 可执行\n文件加载进来的' }]}
+  braces={[{ from: 'vas.right@10,122', to: 'vas.right@10,207', color: 'orange', label: '从 hello 可执行\n文件加载进来的' }]}
   texts={[
-    { at: [120, 478.7], text: '程序开始' },
-    { at: [195, 518.7], text: '0' },
-    { at: [680, 213.7], text: 'printf 函数' },
-    { at: [690, 41.7], text: '用户代码\n不可见的内存' },
+    { at: 'text.bottom@-280,-1.3', text: '程序开始' },
+    { at: 'vas.bottom@-205,-1.3', text: '0' },
+    { at: 'shlib.center@280,-6.3', text: 'printf 函数' },
+    { at: 'kernel.right@100,1.7', text: '用户代码\n不可见的内存' },
   ]}
 />
 
@@ -644,21 +657,21 @@ Amdahl 定律描述了改善任何过程的一般原则。除了可以用在加�
 
 <Diagram width={520} height={500} caption="多核处理器的组织结构。4 个处理器核集成在一个芯片上" defaults={{ font: 'serif', fontSize: 16 }}
   boxes={[
-    ...coreBoxes(120, 0),
-    ...coreBoxes(400, 3),
-    { id: 'l3', at: [260, 350], w: 340, h: 50, label: 'L3 cache', rx: 2, stroke: 'violet' },
-    { id: 'mem', at: [260, 440], w: 480, h: 50, label: 'Main memory', rx: 2, stroke: 'orange' },
+    ...coreBoxes(120, 0, 520, 500),
+    ...coreBoxes(400, 3, 520, 500),
+    { id: 'l3', at: 'origin.center@0,100', w: 340, h: 50, label: 'L3 cache', rx: 2, stroke: 'violet' },
+    { id: 'mem', at: 'l3.bottom@0,65', w: 480, h: 50, label: 'Main memory', rx: 2, stroke: 'orange' },
   ]}
   edges={[
     ...coreLines(0, 120),
     ...coreLines(3, 400),
     { points: ['l3.bottom', 'mem.top'], color: 'teal', arrow: 'none' },
-    { points: [[10, 40], [10, 390], [510, 390], [510, 40], [10, 40]], color: 'oklch(0.5 0.3 125 /.7)', strokeWidth: 2, arrow: 'none' },
+    { points: ['origin.center@-250,-210', 'origin.center@-250,140', 'origin.center@250,140', 'origin.center@250,-210', 'origin.center@-250,-210'], color: 'oklch(0.5 0.3 125 /.7)', strokeWidth: 2, arrow: 'none' },
   ]}
   texts={[
-    { at: [60, 23.7], text: 'CPU Package', fontSize: 18 },
-    ...[['Core 0', 50], ['Core 3', 330]].map(([t, x]) => ({ at: [x, 69.05], text: t, fontSize: 17 })),
-    { at: [260, 183], text: '...', fontSize: 20 },
+    { at: 'origin.center@-200,-226.3', text: 'CPU Package', fontSize: 18 },
+    ...[['Core 0', 0], ['Core 3', 3]].map(([t, s]) => ({ at: `cpu${s}.top@-70,-10.95`, text: t, fontSize: 17 })),
+    { at: 'origin.center@0,-67', text: '...', fontSize: 20 },
   ]}
 />
 

@@ -460,65 +460,73 @@ void combine4(vec_ptr v, data_t *dest){
 
 <Diagram width={520} height={550} caption="combine4 的内循环代码的图形化表示"
   boxes={[
-    ...[['rax', '%rax'], ['rdx', '%rdx'], ['xmm', '%xmm0']].flatMap(([id, l], i) => [
-      { id, kind: 'reg', at: [76 + 120 * i, 52], label: l },
-      { id: id + '2', kind: 'reg', at: [76 + 120 * i, 504], label: l },
-    ]),
-    ...['load', 'mul', 'add', 'cmp', 'jne'].map((l, i) => ({ id: l, kind: 'op', at: [432, 132 + 74 * i], label: l })),
+    { id: 'rax', kind: 'reg', at: 'origin.center@-184,-223', label: '%rax' },
+    { id: 'rax2', kind: 'reg', at: 'rax.center@0,452', label: '%rax' },
+    { id: 'rdx', kind: 'reg', at: 'rax.center@120', label: '%rdx' },
+    { id: 'rdx2', kind: 'reg', at: 'rdx.center@0,452', label: '%rdx' },
+    { id: 'xmm', kind: 'reg', at: 'rdx.center@120', label: '%xmm0' },
+    { id: 'xmm2', kind: 'reg', at: 'xmm.center@0,452', label: '%xmm0' },
+    { id: 'load', kind: 'op', at: 'origin.center@172,-143', label: 'load' },
+    { id: 'mul', kind: 'op', at: 'load.center@0,74', label: 'mul' },
+    { id: 'add', kind: 'op', at: 'mul.center@0,74', label: 'add' },
+    { id: 'cmp', kind: 'op', at: 'add.center@0,74', label: 'cmp' },
+    { id: 'jne', kind: 'op', at: 'cmp.center@0,74', label: 'jne' },
   ]}
   edges={[
-    { points: ['rdx.bottom', [196, 132], 'load.left'], color: 'blue' },
-    { points: ['xmm.bottom', [316, 200], 'mul.left@-6'], color: 'orange' },
-    { points: ['mul.left@6', [316, 212], 'xmm2.top'], color: 'orange' },
+    { points: ['rdx.bottom', 'rdx.bottom;load.left', 'load.left'], color: 'blue' },
+    { points: ['xmm.bottom', 'xmm.bottom;mul.left@-6', 'mul.left@-6'], color: 'orange' },
+    { points: ['mul.left@6', 'xmm.bottom;mul.left@6', 'xmm2.top'], color: 'orange' },
     { points: ['load.bottom', 'mul.top'], color: 'orange' },
-    { points: [[196, 132], [196, 274], 'add.left@-6'], color: 'blue' },
-    { points: ['add.left@6', [196, 286], 'rdx2.top'], color: 'blue' },
-    { points: [[196, 348], 'cmp.left@-6'], color: 'blue' },
-    { points: ['rax.bottom', [76, 360], 'cmp.left@6'], color: 'teal' },
-    { points: [[76, 360], 'rax2.top'], color: 'teal' },
+    { points: ['rdx.bottom;load.left', 'rdx.center;add.left@-6', 'add.left@-6'], color: 'blue' },
+    { points: ['add.left@6', 'rdx.center;add.left@6', 'rdx2.top'], color: 'blue' },
+    { points: ['rdx.center;cmp.left@-6', 'cmp.left@-6'], color: 'blue' },
+    { points: ['rax.bottom', 'rax.bottom;cmp.left@6', 'cmp.left@6'], color: 'teal' },
+    { points: ['rax.bottom;cmp.left@6', 'rax2.top'], color: 'teal' },
     { points: ['cmp.bottom', 'jne.top'], color: 'purple' },
   ]}
   dots={[
-    { at: [76, 360], r: 3, color: 'teal' },
-    { at: [196, 132], r: 3, color: 'blue' },
-    { at: [196, 348], r: 3, color: 'blue' },
+    { at: 'rax.bottom;cmp.left@6', r: 3, color: 'teal' },
+    { at: 'rdx.bottom;load.left', r: 3, color: 'blue' },
+    { at: 'rdx.center;cmp.left@-6', r: 3, color: 'blue' },
   ]}
 />
 
 调整顺序和删除与循环寄存器不相关的操作后，合并多个操作的依赖链，得到仅保留数据依赖关系的数据流图：
 
 <Diagram width={520} height={800} caption="combine4 的内循环的 n 次迭代计算的数据流表示" defaults={{ lineColor: 'orange' }}
-  boxes={[70, 250, 470, 650].flatMap((y, i) => [
-    { id: 'load' + i, kind: 'op', at: [290, y], label: 'load' },
-    { id: 'mul' + i, kind: 'op', at: [180, y + 70], label: 'mul' },
-    { id: 'add' + i, kind: 'op', at: [380, y + 70], label: 'add' },
-  ])}
+  boxes={[
+    ...['origin.center@30,-330', 'load0.center@0,180', 'load1.center@0,220', 'load2.center@0,180'].flatMap((at, i) => [
+      { id: `load${i}`, kind: 'op', at, label: 'load' },
+      { id: `mul${i}`, kind: 'op', at: `load${i}.center@-110,70`, label: 'mul' },
+      { id: `add${i}`, kind: 'op', at: `load${i}.center@90,70`, label: 'add' },
+    ]),
+  ]}
   edges={[
-    { points: [[180, 0], 'mul0.top'], color: 'pink' },
+    { points: ['mul0.center;0', 'mul0.top'], color: 'pink' },
     { points: ['mul0.bottom', 'mul1.top'], color: 'pink' },
-    { points: ['mul1.bottom', [180, 370]], color: 'pink' },
-    { points: [[180, 430], 'mul2.top'], color: 'pink' },
+    { points: ['mul1.bottom', 'mul1.center;370'], color: 'pink' },
+    { points: ['mul2.center;430', 'mul2.top'], color: 'pink' },
     { points: ['mul2.bottom', 'mul3.top'], color: 'pink' },
-    { points: ['mul3.bottom', [180, 800]], color: 'pink' },
-    { points: [[380, 0], [380, 70], 'load0.right'] },
-    { points: [[380, 70], 'add0.top'] },
-    { points: ['add0.bottom', [380, 250], 'load1.right'] },
-    { points: [[380, 250], 'add1.top'] },
-    { points: ['add1.bottom', [380, 370]] },
-    { points: [[380, 430], [380, 470], 'load2.right'] },
-    { points: [[380, 470], 'add2.top'] },
-    { points: ['add2.bottom', [380, 650], 'load3.right'] },
-    { points: [[380, 650], 'add3.top'] },
-    { points: ['add3.bottom', [380, 800]] },
-    ...[70, 250, 470, 650].map((y, i) => ({ points: [`load${i}.bottom`, [290, y + 70], `mul${i}.right`], color: 'blue' })),
+    { points: ['mul3.bottom', 'mul3.center;800'], color: 'pink' },
+    { points: ['add0.center;0', 'add0.center;load0.center', 'load0.right'] },
+    { points: ['add0.center;load0.center', 'add0.top'] },
+    { points: ['add0.bottom', 'add1.center;load1.center', 'load1.right'] },
+    { points: ['add1.center;load1.center', 'add1.top'] },
+    { points: ['add1.bottom', 'add1.center;370'] },
+    { points: ['add2.center;430', 'add2.center;load2.center', 'load2.right'] },
+    { points: ['add2.center;load2.center', 'add2.top'] },
+    { points: ['add2.bottom', 'add3.center;load3.center', 'load3.right'] },
+    { points: ['add3.center;load3.center', 'add3.top'] },
+    { points: ['add3.bottom', 'add3.center;800'] },
+    ...[0, 1, 2, 3].map((i) => ({ points: [`load${i}.bottom`, `load${i}.center;mul${i}.center`, `mul${i}.right`], color: 'blue' })),
   ]}
   dots={[
-    ...[70, 250, 470, 650].map((y) => ({ at: [380, y], r: 3 })),
-    { at: [380, 385], r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
-    { at: [180, 385], r: 3, color: 'pink', grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
+    ...[0, 1, 2, 3].map((i) => ({ at: `add${i}.center;load${i}.center`, r: 3 })),
+    { at: 'add1.center;385', r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
+    { at: 'mul1.center;385', r: 3, color: 'pink', grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
   ]}
-  texts={[['date[0]', 64.4], ['date[1]', 244.4], ['date[n-1]', 464.4], ['date[n]', 644.4]]
-    .map(([t, y]) => ({ at: [100, y], text: t, textColor: 'teal', fontSize: 16 }))}
+  texts={[['date[0]', 0], ['date[1]', 1], ['date[n-1]', 2], ['date[n]', 3]]
+    .map(([t, i]) => ({ at: `mul${i}.center@-80;load${i}.center@0,-5.6`, text: t, textColor: 'teal', fontSize: 16 }))}
 />
 
 我们可以清晰地看到，循环体内的操作形成了两条依赖链，分别是`mul`和`add`，而`mul`的延迟相较于`add`更长，因此成为了**关键路径**，决定了整个循环的最低运行时间。
@@ -592,37 +600,61 @@ void combine6(vec_ptr v, data_t *dest){
 数据流图现在有**两条并行路径**，处理器可以**同时**在两个 ALU 上执行：
 
 <Diagram width={520} height={800} caption=" combine6 对一个长度为 n 的向量进行操作的数据流表示"
-  boxes={[50, 300, 600].flatMap((y, i) => [
-    { kind: 'op', at: [190, y], label: 'load' },
-    { kind: 'op', at: [150, y + 70], label: 'mul' },
-    { kind: 'op', at: [320, y + 60], label: 'load' },
-    { kind: 'op', at: [280, y + 120], label: 'mul' },
-    { kind: 'op', at: [420, y + 160], label: 'add' },
-  ])}
+  boxes={[
+    ...[
+      'origin.center@-70,-350',
+      'load0.center@0,250',
+      'load1.center@0,300',
+    ].flatMap((at, i) => [
+      { id: `load${i}`, kind: 'op', at, label: 'load' },
+      { id: `mul${i}`, kind: 'op', at: `load${i}.center@-40,70`, label: 'mul' },
+      { id: `loadB${i}`, kind: 'op', at: `load${i}.center@130,60`, label: 'load' },
+      { id: `mulB${i}`, kind: 'op', at: `load${i}.center@90,120`, label: 'mul' },
+      { id: `add${i}`, kind: 'op', at: `load${i}.center@230,160`, label: 'add' },
+    ]),
+  ]}
   edges={[
-    ...[[0, 102], [138, 352], [388, 500], [560, 652], [688, 800]].map(([a, b]) => ({ points: [[125, a], [125, b]], color: 'pink' })),
-    ...[[0, 152], [188, 402], [438, 500], [560, 702], [738, 800]].map(([a, b]) => ({ points: [[255, a], [255, b]], color: 'pink' })),
-    ...[[68, 102], [318, 352], [618, 652]].map(([a, b]) => ({ points: [[170, a], [170, b]], color: 'blue' })),
-    ...[[128, 152], [378, 402], [678, 702]].map(([a, b]) => ({ points: [[300, a], [300, b]], color: 'blue' })),
-    { points: [[420, 0], [420, 50], [234, 50]], color: 'orange' },
-    { points: [[420, 50], [420, 110], [364, 110]], color: 'orange' },
-    { points: [[420, 110], [420, 192]], color: 'orange' },
-    { points: [[420, 228], [420, 300], [234, 300]], color: 'orange' },
-    { points: [[420, 300], [420, 360], [364, 360]], color: 'orange' },
-    { points: [[420, 360], [420, 442]], color: 'orange' },
-    { points: [[420, 478], [420, 500]], color: 'orange' },
-    { points: [[420, 560], [420, 600], [234, 600]], color: 'orange' },
-    { points: [[420, 600], [420, 660], [364, 660]], color: 'orange' },
-    { points: [[420, 660], [420, 742]], color: 'orange' },
-    { points: [[420, 778], [420, 800]], color: 'orange' },
+    ...[
+      ['mul0.top@-25;0', 'mul0.top@-25'],
+      ['mul0.bottom@-25', 'mul1.top@-25'],
+      ['mul1.bottom@-25', 'mul1.bottom@-25;500'],
+      ['mul2.top@-25;560', 'mul2.top@-25'],
+      ['mul2.bottom@-25', 'mul2.bottom@-25;800'],
+    ].map((points) => ({ points, color: 'pink' })),
+    ...[
+      ['mulB0.top@-25;0', 'mulB0.top@-25'],
+      ['mulB0.bottom@-25', 'mulB1.top@-25'],
+      ['mulB1.bottom@-25', 'mulB1.bottom@-25;500'],
+      ['mulB2.top@-25;560', 'mulB2.top@-25'],
+      ['mulB2.bottom@-25', 'mulB2.bottom@-25;800'],
+    ].map((points) => ({ points, color: 'pink' })),
+    ...[0, 1, 2].map((i) => ({ points: [`load${i}.bottom@-20`, `mul${i}.top@20`], color: 'blue' })),
+    ...[0, 1, 2].map((i) => ({ points: [`loadB${i}.bottom@-20`, `mulB${i}.top@20`], color: 'blue' })),
+    { points: ['add0.center;0', 'add0.center;load0.center', 'load0.right'], color: 'orange' },
+    { points: ['add0.center;load0.center', 'add0.center;loadB0.center', 'loadB0.right'], color: 'orange' },
+    { points: ['add0.center;loadB0.center', 'add0.top'], color: 'orange' },
+    { points: ['add0.bottom', 'add1.center;load1.center', 'load1.right'], color: 'orange' },
+    { points: ['add1.center;load1.center', 'add1.center;loadB1.center', 'loadB1.right'], color: 'orange' },
+    { points: ['add1.center;loadB1.center', 'add1.top'], color: 'orange' },
+    { points: ['add1.bottom', 'add1.bottom;500'], color: 'orange' },
+    { points: ['add2.center;560', 'add2.center;load2.center', 'load2.right'], color: 'orange' },
+    { points: ['add2.center;load2.center', 'add2.center;loadB2.center', 'loadB2.right'], color: 'orange' },
+    { points: ['add2.center;loadB2.center', 'add2.top'], color: 'orange' },
+    { points: ['add2.bottom', 'add2.bottom;800'], color: 'orange' },
   ]}
   dots={[
-    ...[50, 110, 300, 360, 600, 660].map((y) => ({ at: [420, y], r: 3 })),
-    { at: [420, 515], r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
-    { at: [125, 515], r: 3, color: 'pink', grid: { cols: 2, rows: 3, dx: 130, dy: 15 } },
+    ...[0, 1, 2].flatMap((i) => [
+      { at: `add${i}.center;load${i}.center`, r: 3 },
+      { at: `add${i}.center;loadB${i}.center`, r: 3 },
+    ]),
+    { at: 'add1.center;515', r: 3, grid: { cols: 1, rows: 3, dx: 0, dy: 15 } },
+    { at: 'mul1.center@-25;515', r: 3, color: 'pink', grid: { cols: 2, rows: 3, dx: 130, dy: 15 } },
   ]}
-  texts={[['date[0]', 64.4], ['date[1]', 144.4], ['date[2]', 314.4], ['date[3]', 394.4], ['date[n-2]', 614.4], ['date[n-1]', 694.4]]
-    .map(([t, y]) => ({ at: [50, y], text: t, textColor: 'teal', fontSize: 16 }))}
+  texts={[
+    ['date[0]', 0, 14.4], ['date[1]', 0, 94.4],
+    ['date[2]', 1, 14.4], ['date[3]', 1, 94.4],
+    ['date[n-2]', 2, 14.4], ['date[n-1]', 2, 94.4],
+  ].map(([t, i, dy]) => ({ at: `mul${i}.center@-100;load${i}.center@0,${dy}`, text: t, textColor: 'teal', fontSize: 16 }))}
 />
 
 性能结果：

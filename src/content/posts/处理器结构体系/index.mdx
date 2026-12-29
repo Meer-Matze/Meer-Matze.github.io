@@ -84,21 +84,21 @@ Y86-64 的指令大致分为以下几类：
 
 <Diagram width={900} height={240} caption="Y86-64 指令编码及 irmovq 示例" defaults={ {fontSize: 16} }
   boxes={[
-    { at: [45, 60], dir: 'h', cross: 58, stroke: 'teal', cells: [
+    { id: 'fmt', at: 'origin.center@-405,-60', dir: 'h', cross: 58, stroke: 'teal', cells: [
       { size: 105, label: 'icode:ifun\n1 字节' },
       { size: 110, label: 'rA:rB\n可选 1 字节' },
       { size: 600, label: 'valC', divide: 8, parts: ['b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'] },
     ] },
-    { at: [45, 180], dir: 'h', cross: 58, stroke: 'orange', cells: [
+    { at: 'fmt.left;fmt.bottom@0,62', dir: 'h', cross: 58, stroke: 'orange', cells: [
       { size: 105, label: '30' },
       { size: 110, label: 'f0' },
       { size: 600, label: '', divide: 8, parts: ['34', '12', '00', '00', '00', '00', '00', '00'] },
     ] },
   ]}
   texts={[
-    { at: [45, 25], text: '通用格式' },
-    { at: [520, 45], text: 'valC：可选 8 字节，小端序'},
-    { at: [140, 150], text: 'irmovq $0x1234, %rax' },
+    { at: 'fmt.left;fmt.top@0,-35', text: '通用格式' },
+    { at: 'fmt.top@67.5,-15', text: 'valC：可选 8 字节，小端序'},
+    { at: 'fmt.left@95,0;fmt.top@0,90', text: 'irmovq $0x1234, %rax' },
   ]}
 />
 
@@ -334,10 +334,10 @@ endmodule
 
 <Diagram width={1120} height={300} caption="SEQ 的抽象阶段视图：每条指令在一个周期内完成全部计算" presets={P} defaults={D}
   boxes={[
-    ...['取指\n指令内存', '译码\n寄存器读', '执行\nALU · CC', '访存\n数据内存', '写回\n寄存器写', '更新 PC'].map((label, i) => ({ id: `s${i}`, at: [105 + i * 178, 125], w: 140, h: 78, label, kind: i === 5 ? 'state' : 'unit' })),
-    { id: 'pc', at: [105, 35], w: 110, h: 40, label: 'PC', kind: 'reg'},
-    { id: 'rf', at: [283, 245], w: 116, h: 56, label: '寄存器文件', kind: 'reg'},
-    { id: 'cc', at: [541, 210], w: 60, h: 30, label: 'CC', kind: 'reg'},
+    ...['取指\n指令内存', '译码\n寄存器读', '执行\nALU · CC', '访存\n数据内存', '写回\n寄存器写', '更新 PC'].map((label, i) => ({ id: `s${i}`, at: i === 0 ? 'origin.center@-455,-25' : `s${i - 1}.center@178,0`, w: 140, h: 78, label, kind: i === 5 ? 'state' : 'unit' })),
+    { id: 'pc', at: 's0.center@0,-90', w: 110, h: 40, label: 'PC', kind: 'reg'},
+    { id: 'rf', at: 's1.center@0,120', w: 116, h: 56, label: '寄存器文件', kind: 'reg'},
+    { id: 'cc', at: 's2.center@80,85', w: 60, h: 30, label: 'CC', kind: 'reg'},
   ]}
   edges={[
     ...Array.from({ length: 5 }, (_, i) => ({ points: [`s${i}.right`, `s${i + 1}.left`], color: 'teal', strokeWidth: 3 })),
@@ -349,7 +349,7 @@ endmodule
     { points: ['s2.bottom@40', 'cc.top@-10'], color: 'pink' , arrow: 'both', strokeWidth: 3},
   ]}
   texts={[
-    { at: [600, 280], text: '写回结果 valE / valM 反馈到寄存器文件，供后续指令译码读取', textColor: 'pink', fontSize: 15, font: 'mono'},
+    { at: 'origin.center@40,130', text: '写回结果 valE / valM 反馈到寄存器文件，供后续指令译码读取', textColor: 'pink', fontSize: 15, font: 'mono'},
   ]}
 />
 
@@ -420,19 +420,19 @@ SEQ 的硬件可以分为两类：
 
 <Diagram width={1000} height={350} caption="SEQ 的时钟与状态更新" defaults={D}
   boxes={[
-    { at: [325, 150], w: 290, h: 72, label: '周期 1：一条指令经过全部组合逻辑', stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .12)' },
-    { at: [615, 150], w: 290, h: 72, label: '周期 2：下一条指令', stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .12)' },
+    { id: 'cyc1', at: 'origin.center@-175,-25', w: 290, h: 72, label: '周期 1：一条指令经过全部组合逻辑', stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .12)' },
+    { id: 'cyc2', at: 'cyc1.center@290,0', w: 290, h: 72, label: '周期 2：下一条指令', stroke: 'teal', fill: 'oklch(0.65 0.12 190 / .12)' },
   ]}
   edges={[
-    { points: [[80, 275], [180, 275], [180, 245], [325, 245], [325, 275], [470, 275], [470, 245], [615, 245], [615, 275], [760, 275], [760, 245], [895, 245], [895, 275], [950, 275]], color: 'violet', arrow: 'none', strokeWidth: 2 },
-    { points: [[470, 225], [470, 186]], color: 'pink' },
-    { points: [[760, 225], [760, 186]], color: 'pink' },
+    { points: ['cyc1.bottom@-245,89', 'cyc1.bottom@-145,89', 'cyc1.bottom@-145,59', 'cyc1.bottom@0,59', 'cyc1.bottom@0,89', 'cyc1.bottom@145,89', 'cyc1.bottom@145,59', 'cyc1.bottom@290,59', 'cyc1.bottom@290,89', 'cyc1.bottom@435,89', 'cyc1.bottom@435,59', 'cyc1.bottom@570,59', 'cyc1.bottom@570,89', 'cyc1.bottom@625,89'], color: 'violet', arrow: 'none', strokeWidth: 2 },
+    { points: ['cyc1.bottom@145,39', 'cyc1.bottom@145,0'], color: 'pink' },
+    { points: ['cyc2.bottom@145,39', 'cyc2.bottom@145,0'], color: 'pink' },
   ]}
   texts={[
-    { at: [65, 260], text: 'clk', fontSize: 16 },
-    { at: [470, 310], text: '上升沿：提交指令 1 的状态更新', fontSize: 15 },
-    { at: [760, 310], text: '上升沿：提交指令 2', fontSize: 15 },
-    { at: [500, 45], text: '时钟周期必须覆盖最慢的组合路径与寄存器开销', fontSize: 18 },
+    { at: 'cyc1.center@-260,110', text: 'clk', fontSize: 16 },
+    { at: 'cyc1.bottom@145,124', text: '上升沿：提交指令 1 的状态更新', fontSize: 15 },
+    { at: 'cyc2.bottom@145,124', text: '上升沿：提交指令 2', fontSize: 15 },
+    { at: 'origin.center@0,-130', text: '时钟周期必须覆盖最慢的组合路径与寄存器开销', fontSize: 18 },
   ]}
 />
 
@@ -575,30 +575,30 @@ $$
 
 <Diagram width={1000} height={460} caption="非流水线与三级流水线的硬件组织" presets={P} defaults={D}
   boxes={[
-    { id: 'in0', at: [70, 120], label: '输入', kind: 'state', w: 90, h: 48 },
-    ...['A\n100 ps', 'B\n100 ps', 'C\n100 ps'].map((label, i) => ({ id: `u${i}`, at: [250 + i * 250, 120], label, kind: 'unit', w: 150, h: 68 })),
-    { id: 'r0', at: [900, 120], label: '寄存器\n20 ps', kind: 'pipe', w: 70, h: 78 },
-    { id: 'in1', at: [70, 350], label: '输入', kind: 'state', w: 90, h: 48 },
-    ...['A\n100 ps', 'B\n100 ps', 'C\n100 ps'].map((label, i) => ({ id: `p${i}`, at: [250 + i * 250, 350], label, kind: 'unit', w: 145, h: 68 })),
-    ...['R\n20 ps', 'R\n20 ps', 'R\n20 ps'].map((label, i) => ({ id: `pr${i}`, at: [375 + i * 250, 350], label, kind: 'pipe', w: 34, h: 95, fontSize: 12 })),
+    { id: 'in0', at: 'origin.center@-430,-110', label: '输入', kind: 'state', w: 90, h: 48 },
+    ...['A\n100 ps', 'B\n100 ps', 'C\n100 ps'].map((label, i) => ({ id: `u${i}`, at: i === 0 ? 'origin.center@-250,-110' : `u${i - 1}.center@250,0`, label, kind: 'unit', w: 150, h: 68 })),
+    { id: 'r0', at: 'u2.center@150,0', label: '寄存器\n20 ps', kind: 'pipe', w: 70, h: 78 },
+    { id: 'in1', at: 'in0.center@0,230', label: '输入', kind: 'state', w: 90, h: 48 },
+    ...['A\n100 ps', 'B\n100 ps', 'C\n100 ps'].map((label, i) => ({ id: `p${i}`, at: i === 0 ? 'u0.center@0,230' : `p${i - 1}.center@250,0`, label, kind: 'unit', w: 145, h: 68 })),
+    ...['R\n20 ps', 'R\n20 ps', 'R\n20 ps'].map((label, i) => ({ id: `pr${i}`, at: i === 0 ? 'p0.center@125,0' : `pr${i - 1}.center@250,0`, label, kind: 'pipe', w: 34, h: 95, fontSize: 12 })),
   ]}
   edges={[
     { points: ['in0.right', 'u0.left'], color: 'teal', strokeWidth: 3 },
     { points: ['u0.right', 'u1.left'], color: 'teal', strokeWidth: 3 },
     { points: ['u1.right', 'u2.left'], color: 'teal', strokeWidth: 3 },
     { points: ['u2.right', 'r0.left'], color: 'teal', strokeWidth: 3 },
-    { points: ['r0.right', [960, 120]], color: 'teal', strokeWidth: 3 },
+    { points: ['r0.right', 'r0.right@25,0'], color: 'teal', strokeWidth: 3 },
     ...[0, 1, 2].flatMap((i) => [
       { points: [i === 0 ? 'in1.right' : `pr${i - 1}.right`, `p${i}.left`], color: 'teal', strokeWidth: 3 },
       { points: [`p${i}.right`, `pr${i}.left`], color: 'teal', strokeWidth: 3 },
     ]),
-    { points: ['pr2.right', [960, 350]], color: 'teal', strokeWidth: 3 },
+    { points: ['pr2.right', 'pr2.right@68,0'], color: 'teal', strokeWidth: 3 },
   ]}
   texts={[
-    { at: [60, 35], text: '非流水线', fontSize: 18 },
-    { at: [500, 205], text: '周期 320 ps · 单任务延迟 320 ps · 吞吐量约 3.12 GIPS' },
-    { at: [64, 265], text: '三级流水线', fontSize: 18 },
-    { at: [500, 445], text: '周期 120 ps · 单任务延迟 360 ps · 吞吐量约 8.33 GIPS' },
+    { at: 'origin.center@-440,-195', text: '非流水线', fontSize: 18 },
+    { at: 'origin.center@0,-25', text: '周期 320 ps · 单任务延迟 320 ps · 吞吐量约 3.12 GIPS' },
+    { at: 'origin.center@-436,35', text: '三级流水线', fontSize: 18 },
+    { at: 'origin.center@0,215', text: '周期 120 ps · 单任务延迟 360 ps · 吞吐量约 8.33 GIPS' },
   ]}
 />
 
@@ -624,11 +624,11 @@ $$
     ['', 'A', 'B', 'C', '', '', ''],
     ['', '', 'A', 'B', 'C', '', ''],
     ['', '', '', 'A', 'B', 'C', ''],
-  ], 150, 95, 100, 58)}
+  ], 810, 350, 150, 95, 100, 58)}
   texts={[
-    ...Array.from({ length: 7 }, (_, i) => ({ at: [150 + i * 100, 45], text: `周期 ${i + 1}`, fontSize: 18 })),
-    ...['任务 1', '任务 2', '任务 3', '任务 4'].map((t, i) => ({ at: [55, 95 + i * 58], text: t, fontSize: 18 })),
-    { at: [400, 320], text: '从周期 3 开始，每个周期完成一个任务', fontSize: 19, textColor: 'teal', bold: true},
+    ...Array.from({ length: 7 }, (_, i) => ({ at: `origin.center@${-255 + i * 100},-130`, text: `周期 ${i + 1}`, fontSize: 18 })),
+    ...['任务 1', '任务 2', '任务 3', '任务 4'].map((t, i) => ({ at: `cell${i}_${i}.center@${-95 - i * 100},0`, text: t, fontSize: 18 })),
+    { at: 'origin.center@-5,145', text: '从周期 3 开始，每个周期完成一个任务', fontSize: 19, textColor: 'teal', bold: true},
   ]}
 />
 
@@ -655,28 +655,28 @@ $$
 
 <Diagram width={870} height={445} caption="组合逻辑反馈与直接流水化：插入寄存器会改变任务间依赖" presets={P} defaults={D}
   boxes={[
-    { id: 'logic', at: [250, 105], label: '组合逻辑\n当前任务 Iₙ', kind: 'unit', w: 300, h: 90 },
-    { id: 'reg', at: [670, 105], label: '寄存器', kind: 'pipe', w: 90, h: 100 },
-    ...['A', 'B', 'C'].map((label, i) => ({ id: `p${i}`, at: [120 + i * 250, 335], label, kind: 'unit', w: 120, h: 76 })),
-    ...['R', 'R', 'R'].map((label, i) => ({ id: `pr${i}`, at: [245 + i * 250, 335], label, kind: 'pipe', w: 34, h: 100 })),
+    { id: 'logic', at: 'origin.center@-185,-117.5', label: '组合逻辑\n当前任务 Iₙ', kind: 'unit', w: 300, h: 90 },
+    { id: 'reg', at: 'logic.center@420,0', label: '寄存器', kind: 'pipe', w: 90, h: 100 },
+    ...['A', 'B', 'C'].map((label, i) => ({ id: `p${i}`, at: i === 0 ? 'origin.center@-315,112.5' : `p${i - 1}.center@250,0`, label, kind: 'unit', w: 120, h: 76 })),
+    ...['R', 'R', 'R'].map((label, i) => ({ id: `pr${i}`, at: i === 0 ? 'p0.center@125,0' : `pr${i - 1}.center@250,0`, label, kind: 'pipe', w: 34, h: 100 })),
   ]}
   edges={[
-    { points: [[20, 105], 'logic.left'], color: 'teal', strokeWidth: 3 },
+    { points: ['logic.left@-80,0', 'logic.left'], color: 'teal', strokeWidth: 3 },
     { points: ['logic.right', 'reg.left'], color: 'teal', strokeWidth: 3 },
-    { points: ['reg.right', [940, 105]], color: 'teal', strokeWidth: 3 },
+    { points: ['reg.right', 'reg.right@225,0'], color: 'teal', strokeWidth: 3 },
     { points: ['reg.bottom', 'reg.bottom@0,45', 'logic.bottom@0,50', 'logic.bottom'], color: 'pink', strokeWidth: 3 },
     ...[0, 1, 2].flatMap((i) => [
-      { points: [i === 0 ? [10, 335] : `pr${i - 1}.right`, `p${i}.left`], color: 'teal', strokeWidth: 3 },
+      { points: [i === 0 ? 'p0.left@-50,0' : `pr${i - 1}.right`, `p${i}.left`], color: 'teal', strokeWidth: 3 },
       { points: [`p${i}.right`, `pr${i}.left`], color: 'teal', strokeWidth: 3 },
     ]),
-    { points: ['pr2.right', [900, 335]], color: 'teal', strokeWidth: 3 },
+    { points: ['pr2.right', 'pr2.right@138,0'], color: 'teal', strokeWidth: 3 },
     { points: ['pr2.bottom', 'pr2.bottom@0,38', 'p0.bottom@0,50', 'p0.bottom'], color: 'pink', strokeWidth: 3 },
   ]}
   texts={[
-    { at: [280, 35], text: 'a. 原系统：上一任务的结果供下一任务使用', fontSize: 17 },
-    { at: [510, 210], text: 'Iₙ 的结果 → 下一任务 Iₙ₊₁', textColor: 'pink', fontSize: 15 },
-    { at: [310, 260], text: 'b. 直接插入三级流水线：反馈晚到，原有依赖被改变', fontSize: 17 },
-    { at: [520, 435], text: 'I1 的结果直到 I4 才返回；I2、I3 已在反馈就绪前启动', textColor: 'pink', fontSize: 15 },
+    { at: 'origin.center@-155,-187.5', text: 'a. 原系统：上一任务的结果供下一任务使用', fontSize: 17 },
+    { at: 'origin.center@75,-12.5', text: 'Iₙ 的结果 → 下一任务 Iₙ₊₁', textColor: 'pink', fontSize: 15 },
+    { at: 'origin.center@-125,37.5', text: 'b. 直接插入三级流水线：反馈晚到，原有依赖被改变', fontSize: 17 },
+    { at: 'origin.center@85,212.5', text: 'I1 的结果直到 I4 才返回；I2、I3 已在反馈就绪前启动', textColor: 'pink', fontSize: 15 },
   ]}
 />
 
@@ -829,10 +829,10 @@ addq   %rbx, %rax          # 紧接着使用 %rax
     ['', '', '', 'bubbleE', 'bubbleM', 'bubbleW', ''],
     ['', 'F', 'D', 'D（暂停）', 'E', 'M', 'W'],
     ['', '', 'F', 'F（暂停）', 'D', 'E', 'M'],
-  ], 180, 75, 92, 68)}
+  ], 850, 325, 180, 75, 92, 68)}
   texts={[
-    ...Array.from({ length: 7 }, (_, i) => ({ at: [180 + i * 92, 25], text: `${i + 1}`, fontSize: 15 })),
-    ...["mrmovq", "bubble", "addq", "halt"].map((t, i) => ({ at: [60, 75 + i * 68], text: t })),
+    ...Array.from({ length: 7 }, (_, i) => ({ at: `origin.center@${-245 + i * 92},-137.5`, text: `${i + 1}`, fontSize: 15 })),
+    ...["mrmovq", "bubble", "addq", "halt"].map((t, i) => ({ at: `origin.center@-365,${-87.5 + i * 68}`, text: t })),
   ]}
 />
 
@@ -856,10 +856,10 @@ assign load_use =
     ['', '', 'bubbleF', 'bubbleD', 'bubbleE', 'bubbleM', 'bubbleW'],
     ['', '', '',  'bubbleF', 'bubbleD', 'bubbleE', 'bubbleM', 'bubbleW'],
     ['', '', '', '', 'F', 'D', 'E', 'M', 'W'],
-  ], 170, 90, 88, 62)}
+  ], 950, 360, 170, 90, 88, 62)}
   texts={[
-    ...Array.from({ length: 9 }, (_, i) => ({ at: [170 + i * 88, 40], text: `${i + 1}`, fontSize: 14 })),
-    ...['ret', 'bubble 1', 'bubble 2', 'bubble 3', '返回处指令'].map((t, i) => ({ at: [60, 90 + i * 62], text: t, fontSize: 15 })),
+    ...Array.from({ length: 9 }, (_, i) => ({ at: `origin.center@${-305 + i * 88},-140`, text: `${i + 1}`, fontSize: 14 })),
+    ...['ret', 'bubble 1', 'bubble 2', 'bubble 3', '返回处指令'].map((t, i) => ({ at: `cell${i}_${i}.center@${-110 - i * 88},0`, text: t, fontSize: 15 })),
   ]}
 />
 
@@ -884,10 +884,10 @@ PIPE 预测 `jXX` 总是跳转。如果 E 阶段发现条件不成立，目标�
     ['', '', 'F'],
     ['', '', '', 'bubbleD', 'bubbleE', 'bubbleM', 'bubbleW'],
     ['', '', '', 'F', 'D', 'E', 'M', 'W'],
-  ], 190, 90, 92, 62)}
+  ], 950, 437, 190, 90, 92, 62)}
   texts={[
-    ...Array.from({ length: 8 }, (_, i) => ({ at: [190 + i * 92, 38], text: `${i + 1}`, fontSize: 14 })),
-    ...['jXX（实际不跳）', '错误目标 1','bubble', '错误目标 2', 'bubble', 'valP 处的指令'].map((t, i) => ({ at: [75, 90 + i * 62], text: t, fontSize: 15 })),
+    ...Array.from({ length: 8 }, (_, i) => ({ at: `origin.center@${-285 + i * 92},-180.5`, text: `${i + 1}`, fontSize: 14 })),
+    ...['jXX（实际不跳）', '错误目标 1','bubble', '错误目标 2', 'bubble', 'valP 处的指令'].map((t, i) => ({ at: `origin.center@-400,${-128.5 + i * 62}`, text: t, fontSize: 15 })),
   ]}
 />
 
